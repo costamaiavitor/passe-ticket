@@ -1,3 +1,4 @@
+import { img, imgFallback } from "@/lib/image";
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -193,7 +194,8 @@ function EventPage() {
       <SiteHeader />
       <div ref={coverRef} className="relative h-[42vh] min-h-72 overflow-hidden">
         <div className="m-parallax size-full">
-          <img src={ev.coverUrl} alt={ev.title} width={1280} height={768} className="m-zoom size-full object-cover" style={{ viewTransitionName: "ev-cover" }} />
+          <img src={img(ev.coverUrl, 1200)} srcSet={ev.coverUrl ? `${img(ev.coverUrl, 828)} 828w, ${img(ev.coverUrl, 1200)} 1200w, ${img(ev.coverUrl, 1600)} 1600w` : undefined} sizes="100vw" onError={imgFallback(ev.coverUrl)}
+            alt={ev.title} width={1280} height={768} fetchPriority="high" decoding="async" className="m-zoom size-full object-cover" style={{ viewTransitionName: "ev-cover" }} />
         </div>
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
       </div>

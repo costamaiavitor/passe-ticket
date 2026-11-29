@@ -67,5 +67,25 @@
         }
       ]
     }
-  ]
+  ],
+  "images": {
+    "sizes": [
+      256,
+      384,
+      640,
+      828,
+      1200,
+      1600
+    ],
+    "localPatterns": [
+      {
+        "pathname": "^/api/v1/images/.*$",
+        "search": ""
+      }
+    ],
+    "formats": [
+      "image/webp"
+    ],
+    "minimumCacheTTL": 2678400
+  }
 }

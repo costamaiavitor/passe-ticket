@@ -1,3 +1,4 @@
+import { img, imgFallback } from "@/lib/image";
 import { saveTicketsOffline } from "@/lib/native-app";
 import { AppBanner } from "@/components/install-app";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -99,7 +100,7 @@ function TicketCard({ t }: { t: Ticket }) {
   return (
     <article className="overflow-hidden rounded-xl border bg-card">
       <div className="relative h-28">
-        <img src={t.event.coverUrl} alt="" className="size-full object-cover" />
+        <img src={img(t.event.coverUrl, 640)} onError={imgFallback(t.event.coverUrl)} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
       </div>
       <div className="p-5">

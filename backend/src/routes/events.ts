@@ -21,6 +21,8 @@ const filters = z.object({
 });
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+/** Cache da Vercel: 10 s "fresco" e até 60 s servindo o anterior enquanto busca o novo (o navegador não guarda). */
+const PUBLIC_CACHE = "public, max-age=0, s-maxage=10, stale-while-revalidate=60";
 
 eventsRouter.get("/", async (req, res) => {
   const f = parse(filters, req.query);
@@ -38,6 +40,7 @@ eventsRouter.get("/", async (req, res) => {
   let list = await toEventSummaries(rows);
   if (f.maxPrice) list = list.filter((e) => e.priceFrom <= f.maxPrice!);
   if (f.onlyAvailable === "true") list = list.filter((e) => e.availability !== "soldout");
+  res.setHeader("Cache-Control", PUBLIC_CACHE);
   res.json(list);
 });
 
@@ -75,5 +78,7 @@ eventsRouter.get("/:id", optionalAuth, async (req, res) => {
   const canPreview = e && req.auth && (req.auth.id === e.organizer_id || req.auth.roles.includes("admin")
     || !!(await one("SELECT 1 FROM event_organizers WHERE event_id = ? AND user_id = ?", e.id, req.auth.id)));
   if (!e || (!isPublic && !canPreview)) throw notFound("Evento não encontrado");
+  // Evento publicado é igual para todo mundo: pode ficar em cache. Rascunho (só o produtor vê) nunca.
+  res.setHeader("Cache-Control", isPublic ? PUBLIC_CACHE : "private, no-store");
   res.json(await toEventDetail(e));
 });

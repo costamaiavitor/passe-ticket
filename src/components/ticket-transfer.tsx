@@ -1,3 +1,4 @@
+import { img, imgFallback } from "@/lib/image";
 // Transferência de ingresso por CPF, com aceite de quem recebe.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
@@ -61,7 +62,7 @@ export function IncomingTransfers() {
       {data.transfers.map((tr) => (
         <article key={tr.id} className="overflow-hidden rounded-xl border border-primary/50 bg-primary/5">
           <div className="flex gap-3 p-4">
-            <img src={tr.event.coverUrl} alt="" className="size-16 shrink-0 rounded-lg object-cover" />
+            <img src={img(tr.event.coverUrl, 256)} onError={imgFallback(tr.event.coverUrl)} alt="" loading="lazy" className="size-16 shrink-0 rounded-lg object-cover" />
             <div className="min-w-0">
               <p className="text-sm"><strong>{tr.fromName}</strong> quer te passar 1 ingresso</p>
               <p className="mt-0.5 truncate font-medium">{tr.event.title}</p>

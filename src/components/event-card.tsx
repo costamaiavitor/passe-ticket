@@ -1,3 +1,4 @@
+import { img, imgFallback, imgSet } from "@/lib/image";
 import { Link } from "@tanstack/react-router";
 import { Calendar, MapPin } from "lucide-react";
 import type { EventSummary } from "@/types";
@@ -16,7 +17,7 @@ export function EventCard({ event }: { event: EventSummary }) {
       className="m-card m-spot group flex flex-col overflow-hidden rounded-lg border bg-card hover:border-primary/40"
     >
       <div className="relative aspect-[16/10] overflow-hidden">
-        <img src={event.coverUrl} alt={event.title} loading="lazy" width={1280} height={768}
+        <img src={img(event.coverUrl, 640)} srcSet={imgSet(event.coverUrl, 640)} onError={imgFallback(event.coverUrl)} alt={event.title} loading="lazy" decoding="async" width={1280} height={768}
           className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]" />
         <div className="absolute left-3 top-3"><AvailabilityBadge value={event.availability} /></div>
       </div>

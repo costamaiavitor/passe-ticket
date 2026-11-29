@@ -7,6 +7,8 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
+  // Fotos pelo otimizador da Vercel só quando o site é montado lá (testes e máquina local usam a original).
+  vite: { define: { __VERCEL__: JSON.stringify(!!process.env["VERCEL"]) } },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
