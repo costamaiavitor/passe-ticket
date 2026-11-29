@@ -199,7 +199,18 @@ const mercadopago: PaymentProvider = {
     await mpFetch(`/v1/payments/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ status: "cancelled" }) }, auth);
   },
   async refund(id, auth) {
-    await mpFetch(`/v1/payments/${encodeURIComponent(id)}/refunds`, { method: "POST", headers: { "X-Idempotency-Key": `refund-${id}` }, body: "{}" }, auth);
+    try {
+      await mpFetch(`/v1/payments/${encodeURIComponent(id)}/refunds`, { method: "POST", headers: { "X-Idempotency-Key": `refund-${id}` }, body: "{}" }, auth);
+    } catch (e) {
+      // O Mercado Pago às vezes faz o estorno e mesmo assim responde com erro (ex.: "502 … missing refund_id").
+      // Antes de dar como falha, confere o pagamento: se já está devolvido, a devolução deu certo.
+      const s = await mpFetch<MpPayment>(`/v1/payments/${encodeURIComponent(id)}`, {}, auth).catch(() => null);
+      if (s && (s.status === "refunded" || (s as { status_detail?: string }).status_detail === "refunded")) {
+        console.warn(`Estorno do pagamento ${id}: o Mercado Pago respondeu erro, mas o pagamento já está devolvido.`, e);
+        return;
+      }
+      throw e;
+    }
   },
   async status(id, auth) {
     const p = await mpFetch<MpPayment>(`/v1/payments/${encodeURIComponent(id)}`, {}, auth);
