@@ -205,6 +205,18 @@ export function coOrganizerEmail(to: string, name: string, inviter: string, even
   };
 }
 
+/** Quem assumiu a direção do evento (o dono anterior saiu). */
+export function newOwnerEmail(to: string, name: string, previous: string, eventTitle: string): Email {
+  const link = `${config.publicUrl}/organizador`;
+  return {
+    to,
+    subject: `Você agora é o responsável por ${eventTitle}`,
+    html: layout("Você assumiu a direção do evento", `<p>Olá, ${esc(name)}! ${esc(previous)} saiu da organização de <strong>${esc(eventTitle)}</strong> e passou a direção para você.</p><p>A partir de agora você é o dono do evento: responde por ele (Termos do Organizador), as próximas vendas vão para a sua conta Mercado Pago conectada e só você adiciona ou tira organizadores.</p>`,
+      { label: "Abrir Meus eventos", url: link }),
+    text: `${previous} passou a direção de ${eventTitle} para você. Veja em ${link}`,
+  };
+}
+
 export function courtesyEmail(to: string, name: string, eventTitle: string, ready: boolean): Email {
   const link = `${config.publicUrl}/ingressos`;
   const how = ready

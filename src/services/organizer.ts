@@ -141,6 +141,12 @@ export const addOrganizer = (eventId: string, email: string) =>
   http<{ ok: true }>(orgsPath(eventId), { method: "POST", body: JSON.stringify({ email }) });
 export const removeOrganizer = (eventId: string, userId: string) =>
   http<null>(`${orgsPath(eventId)}/${encodeURIComponent(userId)}`, { method: "DELETE" });
+/** O dono sai passando a direção para um co-organizador. */
+export const transferEvent = (eventId: string, newOwnerId: string) =>
+  http<{ ok: true; owner: { id: string; name: string } }>(`/organizer/events/${encodeURIComponent(eventId)}/transfer`, { method: "POST", body: JSON.stringify({ newOwnerId }) });
+/** Aceite dos Termos do Organizador (para quem virou organizador por convite e ainda não aceitou). */
+export const acceptOrganizerTerms = () =>
+  http<{ user: AuthUser }>("/auth/organizer-terms", { method: "POST", body: JSON.stringify({ accept: true }) });
 
 // ---- Equipe da portaria ----
 const staffPath = (eventId: string) => `/organizer/events/${encodeURIComponent(eventId)}/staff`;

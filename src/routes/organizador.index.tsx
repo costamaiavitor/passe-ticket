@@ -11,8 +11,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { addOrganizer, addStaff, becomeOrganizer, organizersQuery, removeOrganizer, mpConnectionQuery, myEventsQuery, payoutInfoQuery, removeEvent, removeStaff, savePayoutInfo, staffQuery } from "@/services/organizer";
-import { hasRole, useSession } from "@/services/session";
+import { acceptOrganizerTerms, addOrganizer, addStaff, becomeOrganizer, organizersQuery, removeOrganizer, transferEvent, mpConnectionQuery, myEventsQuery, payoutInfoQuery, removeEvent, removeStaff, savePayoutInfo, staffQuery } from "@/services/organizer";
+import { hasRole, setSession, useSession } from "@/services/session";
 import { brl, fmtDate, fmtTime } from "@/utils/format";
 import { cn } from "@/lib/utils";
 import { PrivateBadges } from "@/components/event-promos";
@@ -72,6 +72,7 @@ function Dashboard() {
         <Button asChild className="hidden sm:inline-flex"><Link to="/organizador/novo"><CalendarPlus />Criar evento</Link></Button>
       </div>
 
+      <OrganizerTermsBanner />
       <MercadoPagoCard />
       <PayoutInfoCard />
 
@@ -301,6 +302,20 @@ function OrganizersDialog({ eventId, title, isOwner, open, onOpenChange }: {
     },
   });
   const submit = (e: FormEvent) => { e.preventDefault(); if (email.trim()) add.mutate(email.trim()); };
+  // Dono saindo: escolhe quem assume a direção (só com outro organizador no evento).
+  const [heir, setHeir] = useState("");
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const transfer = useMutation({
+    mutationFn: () => transferEvent(eventId, heir),
+    onSuccess: (r) => {
+      onOpenChange(false); setConfirmLeave(false);
+      void qc.invalidateQueries({ queryKey: ["organizer-events"] });
+      void refresh();
+      toast.success(`Pronto. ${r.owner.name} agora é o responsável pelo evento e você saiu da organização.`);
+    },
+  });
+  const ownerIsMe = !!data && data.owner.id === user?.id;
+  const heirName = data?.organizers.find((o) => o.id === heir)?.name;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -341,8 +356,60 @@ function OrganizersDialog({ eventId, title, isOwner, open, onOpenChange }: {
             </li>
           ))}
         </ul>
+        {ownerIsMe && (
+          <div className="rounded-lg border p-3">
+            <p className="text-sm font-medium">Sair do evento</p>
+            {!data?.organizers.length ? (
+              <p className="mt-1 text-xs text-muted-foreground">Para sair, convide antes outro organizador: ele vai assumir a direção do evento (o evento não pode ficar sem responsável).</p>
+            ) : (
+              <>
+                <p className="mt-1 text-xs text-muted-foreground">Escolha quem assume a direção. Essa pessoa vira a dona do evento: responde por ele, as próximas vendas vão para a conta Mercado Pago dela e você sai da organização.</p>
+                <select value={heir} onChange={(e) => { setHeir(e.target.value); setConfirmLeave(false); }} aria-label="Quem assume a direção"
+                  className="mt-2 h-10 w-full rounded-md border bg-surface px-3 text-sm outline-none focus:border-primary/50">
+                  <option value="">Quem assume a direção?</option>
+                  {data.organizers.map((o) => <option key={o.id} value={o.id}>{o.name} ({o.email})</option>)}
+                </select>
+                {confirmLeave ? (
+                  <div className="mt-2 space-y-2">
+                    <p className="text-xs">Confirmar: <strong>{heirName}</strong> vira o dono de <strong>{title}</strong> e você deixa de organizar o evento. Isso não pode ser desfeito por você.</p>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="destructive" disabled={transfer.isPending} onClick={() => transfer.mutate()}>{transfer.isPending ? "Passando…" : "Passar a direção e sair"}</Button>
+                      <Button size="sm" variant="outline" disabled={transfer.isPending} onClick={() => setConfirmLeave(false)}>Voltar</Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button size="sm" variant="outline" className="mt-2 w-full" disabled={!heir} onClick={() => setConfirmLeave(true)}>Passar a direção e sair</Button>
+                )}
+                {transfer.error && <p className="mt-2 text-sm text-destructive">{transfer.error.message}</p>}
+              </>
+            )}
+          </div>
+        )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Quem virou organizador por convite aceita os Termos do Organizador aqui (necessário para assumir um evento). */
+function OrganizerTermsBanner() {
+  const { user } = useSession();
+  const [checked, setChecked] = useState(false);
+  const m = useMutation({
+    mutationFn: acceptOrganizerTerms,
+    onSuccess: (r) => { setSession({ user: r.user, ready: true }); toast.success("Termos do Organizador aceitos."); },
+  });
+  if (!user || user.organizerTermsOk) return null;
+  return (
+    <div className="mt-6 rounded-xl border border-primary/40 bg-primary/5 p-4 text-sm">
+      <p className="font-medium">Aceite os Termos do Organizador</p>
+      <p className="mt-1 text-muted-foreground">Necessário para criar eventos e para assumir a direção de um evento que te passarem.</p>
+      <label className="mt-3 flex cursor-pointer items-start gap-2.5">
+        <input type="checkbox" className="mt-0.5 size-5 accent-[var(--primary)]" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+        <span>Li e aceito os <Link to="/termos-organizador" target="_blank" className="font-medium text-foreground underline">Termos do Organizador</Link>.</span>
+      </label>
+      {m.error && <p className="mt-2 text-destructive">{m.error.message}</p>}
+      <Button size="sm" className="mt-3" disabled={!checked || m.isPending} onClick={() => m.mutate()}>{m.isPending ? "…" : "Aceitar"}</Button>
+    </div>
   );
 }
 

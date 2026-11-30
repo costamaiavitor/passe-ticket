@@ -8,7 +8,7 @@ import { courtesyEventId, createCoupon, issueCourtesy, listCourtesies, revokeCou
 import { isValidCpf, onlyDigits } from "../lib/cpf.js";
 import { removeEvent } from "../domain/orders.js";
 import { config } from "../config.js";
-import { coOrganizerEmail, eventEditedEmail, eventForReviewEmail, sendEmail } from "../lib/email.js";
+import { brl, coOrganizerEmail, eventEditedEmail, eventForReviewEmail, newOwnerEmail, sendEmail } from "../lib/email.js";
 import { maskCpf } from "../lib/cpf.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { assertEventOwner, parse, requireRole, user } from "../lib/http.js";
@@ -445,6 +445,41 @@ organizerRouter.delete("/events/:id/organizers/:userId", async (req, res) => {
   if (me.id !== req.params.userId) await assertEventOwner(me, req.params.id, { ownerOnly: true });
   await run("DELETE FROM event_organizers WHERE event_id = ? AND user_id = ?", req.params.id, req.params.userId);
   res.status(204).end();
+});
+
+/**
+ * O dono sai do evento passando a direção para um dos co-organizadores (sem outro organizador, não dá para sair:
+ * o evento não pode ficar sem responsável). Quem assume precisa ter aceitado os Termos do Organizador.
+ */
+organizerRouter.post("/events/:id/transfer", async (req, res) => {
+  const me = user(req);
+  const id = String(req.params.id);
+  await assertEventOwner(me, id, { ownerOnly: true });
+  const { newOwnerId } = parse(z.object({ newOwnerId: z.string().min(1).max(64) }), req.body);
+  const ev = (await one<{ title: string; organizer_id: string; status: string }>("SELECT title, organizer_id, status FROM events WHERE id = ?", id))!;
+  if (!(await one("SELECT 1 FROM event_organizers WHERE event_id = ? AND user_id = ?", id, newOwnerId)))
+    throw badRequest("NOT_CO_ORGANIZER", "Escolha um dos organizadores do evento para assumir a direção. Se não houver nenhum, convide alguém primeiro.");
+  const nu = await one<{ id: string; name: string; email: string; organizer_terms_version: string | null; deleted_at: string | null }>(
+    "SELECT id, name, email, organizer_terms_version, deleted_at FROM users WHERE id = ?", newOwnerId);
+  if (!nu || nu.deleted_at) throw notFound("Essa conta não existe mais.");
+  if (nu.organizer_terms_version !== config.organizerTermsVersion)
+    throw conflict("NEW_OWNER_TERMS", `${nu.name} precisa aceitar os Termos do Organizador antes de assumir o evento. Peça para a pessoa abrir Meus eventos e aceitar.`);
+  // Dinheiro de vendas que caiu na conta do BooTickets e ainda não foi repassado ao dono atual: acerta antes.
+  const owed = (await one<{ v: number }>(
+    `SELECT GREATEST(0,
+        COALESCE((SELECT SUM(total - fee) FROM orders WHERE event_id = ? AND status = 'paid' AND seller_id IS NULL), 0)
+      - COALESCE((SELECT SUM(amount) FROM organizer_payouts WHERE event_id = ?), 0))::int v`, id, id))!;
+  if (Number(owed.v) > 0)
+    throw conflict("PAYOUT_PENDING", `Ainda há ${brl(Number(owed.v))} deste evento para repassar ao dono atual. Fale com o BooTickets para acertar o repasse antes de passar a direção.`);
+  await tx(async () => {
+    await run("UPDATE events SET organizer_id = ? WHERE id = ?", nu.id, id);
+    await run("DELETE FROM event_organizers WHERE event_id = ? AND user_id = ?", id, nu.id);
+    await run("DELETE FROM event_organizers WHERE event_id = ? AND user_id = ?", id, ev.organizer_id);
+  });
+  const previous = (await one<{ name: string }>("SELECT name FROM users WHERE id = ?", ev.organizer_id))?.name ?? "O organizador";
+  await sendEmail(newOwnerEmail(nu.email, nu.name, previous, ev.title));
+  console.warn(`Evento ${id}: direção passada de ${ev.organizer_id} para ${nu.id} (pedido por ${me.id}).`);
+  res.json({ ok: true, owner: { id: nu.id, name: nu.name } });
 });
 
 // ---- Equipe da portaria ----
