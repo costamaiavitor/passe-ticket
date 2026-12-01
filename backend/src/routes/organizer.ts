@@ -455,9 +455,16 @@ organizerRouter.post("/events/:id/transfer", async (req, res) => {
   const me = user(req);
   const id = String(req.params.id);
   await assertEventOwner(me, id, { ownerOnly: true });
-  const { newOwnerId } = parse(z.object({ newOwnerId: z.string().min(1).max(64) }), req.body);
+  const { newOwnerId, adminReason } = parse(z.object({
+    newOwnerId: z.string().min(1).max(64),
+    // Só admin: troca o dono mesmo sem a pessoa ser co-organizadora e com repasse pendente (ex.: o dono saiu da
+    // festa e quem organiza agora é outra pessoa). Exige o motivo, que fica registrado.
+    adminReason: z.string().trim().min(10).max(500).optional(),
+  }), req.body);
+  const adminOverride = me.roles.includes("admin") && !!adminReason;
   const ev = (await one<{ title: string; organizer_id: string; status: string }>("SELECT title, organizer_id, status FROM events WHERE id = ?", id))!;
-  if (!(await one("SELECT 1 FROM event_organizers WHERE event_id = ? AND user_id = ?", id, newOwnerId)))
+  if (newOwnerId === ev.organizer_id) throw badRequest("ALREADY_OWNER", "Essa pessoa já é a dona do evento.");
+  if (!adminOverride && !(await one("SELECT 1 FROM event_organizers WHERE event_id = ? AND user_id = ?", id, newOwnerId)))
     throw badRequest("NOT_CO_ORGANIZER", "Escolha um dos organizadores do evento para assumir a direção. Se não houver nenhum, convide alguém primeiro.");
   const nu = await one<{ id: string; name: string; email: string; organizer_terms_version: string | null; deleted_at: string | null }>(
     "SELECT id, name, email, organizer_terms_version, deleted_at FROM users WHERE id = ?", newOwnerId);
@@ -469,17 +476,24 @@ organizerRouter.post("/events/:id/transfer", async (req, res) => {
     `SELECT GREATEST(0,
         COALESCE((SELECT SUM(total - fee) FROM orders WHERE event_id = ? AND status = 'paid' AND seller_id IS NULL), 0)
       - COALESCE((SELECT SUM(amount) FROM organizer_payouts WHERE event_id = ?), 0))::int v`, id, id))!;
-  if (Number(owed.v) > 0)
+  if (Number(owed.v) > 0 && !adminOverride)
     throw conflict("PAYOUT_PENDING", `Ainda há ${brl(Number(owed.v))} deste evento para repassar ao dono atual. Fale com o BooTickets para acertar o repasse antes de passar a direção.`);
   await tx(async () => {
     await run("UPDATE events SET organizer_id = ? WHERE id = ?", nu.id, id);
     await run("DELETE FROM event_organizers WHERE event_id = ? AND user_id = ?", id, nu.id);
     await run("DELETE FROM event_organizers WHERE event_id = ? AND user_id = ?", id, ev.organizer_id);
+    // Quem assume vira organizador (se ainda não era).
+    const r = await one<{ roles: string }>("SELECT roles FROM users WHERE id = ?", nu.id);
+    const roles = new Set(JSON.parse(r!.roles) as string[]);
+    if (!roles.has("organizer")) { roles.add("organizer"); await run("UPDATE users SET roles = ? WHERE id = ?", JSON.stringify([...roles]), nu.id); }
   });
+  if (adminOverride)
+    console.warn(`ADMIN ${me.id} trocou o dono do evento ${id} de ${ev.organizer_id} para ${nu.id}` +
+      `${Number(owed.v) > 0 ? ` com ${brl(Number(owed.v))} de repasse pendente (agora vai para o novo dono)` : ""}. Motivo: ${adminReason}`);
   const previous = (await one<{ name: string }>("SELECT name FROM users WHERE id = ?", ev.organizer_id))?.name ?? "O organizador";
   await sendEmail(newOwnerEmail(nu.email, nu.name, previous, ev.title));
   console.warn(`Evento ${id}: direção passada de ${ev.organizer_id} para ${nu.id} (pedido por ${me.id}).`);
-  res.json({ ok: true, owner: { id: nu.id, name: nu.name } });
+  res.json({ ok: true, owner: { id: nu.id, name: nu.name }, pendingPayoutMoved: adminOverride ? Number(owed.v) : 0 });
 });
 
 // ---- Equipe da portaria ----

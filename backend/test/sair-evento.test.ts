@@ -107,4 +107,19 @@ describe("Sair do evento passando a direção", () => {
     assert.equal(r.body.code, "PAYOUT_PENDING");
     assert.match(r.body.message, /R\$/);
   });
+
+  it("admin troca o dono com motivo, mesmo sem ser co-organizador e com repasse pendente", async () => {
+    const ev = await event("Festa Que Mudou de Dono");
+    await buyPaid("ana", ev);
+    await api("/auth/organizer-terms", { token: T["bia"], body: { accept: true } });
+    // sem motivo: valem as regras normais
+    assert.equal((await transfer("adm", ev.id, "bia")).status, 400);
+    // organizador comum não usa o atalho de admin
+    const comum = await api(`/organizer/events/${ev.id}/transfer`, { token: T["org"], body: { newOwnerId: "bia", adminReason: "o dono saiu da festa" } });
+    assert.equal(comum.status, 400);
+    const ok = await api(`/organizer/events/${ev.id}/transfer`, { token: T["adm"], body: { newOwnerId: "bia", adminReason: "O dono saiu da organização; quem organiza agora é a Bia." } });
+    assert.equal(ok.status, 200, JSON.stringify(ok.body));
+    assert.ok(ok.body.pendingPayoutMoved > 0);
+    assert.equal((await one<any>("SELECT organizer_id FROM events WHERE id = ?", ev.id))!.organizer_id, "bia");
+  });
 });
