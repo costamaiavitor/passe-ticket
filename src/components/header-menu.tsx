@@ -12,7 +12,7 @@ export default function HeaderMenu({ user, onLogout }: { user: AuthUser; onLogou
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="sm:hidden" aria-label="Menu"><Menu /></Button>
+        <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Menu"><Menu /></Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{user.email}</DropdownMenuLabel>
