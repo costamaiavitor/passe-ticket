@@ -1,6 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { z } from "zod";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { EventCard } from "@/components/event-card";
 import { Rise, RiseWords } from "@/components/motion";
@@ -9,14 +8,21 @@ import { Button } from "@/components/ui/button";
 import { eventsQuery } from "@/services/events";
 import { categoryLabel } from "@/utils/format";
 
-const searchSchema = z.object({
-  q: z.string().optional(),
-  city: z.string().optional(),
-  category: z.enum(["shows", "festas", "conferencias", "teatro", "esportes"]).optional(),
-  date: z.string().optional(),
-  maxPrice: z.coerce.number().optional(),
-  onlyAvailable: z.coerce.boolean().optional(),
-});
+// Filtros da URL lidos à mão (sem biblioteca de validação: ~50 KB a menos no carregamento do celular).
+const CATEGORIES = ["shows", "festas", "conferencias", "teatro", "esportes"] as const;
+type Category = (typeof CATEGORIES)[number];
+interface EventsSearch { q?: string | undefined; city?: string | undefined; category?: Category | undefined; date?: string | undefined; maxPrice?: number | undefined; onlyAvailable?: boolean | undefined }
+const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : typeof v === "number" ? String(v) : undefined);
+function searchSchema(s: Record<string, unknown>): EventsSearch {
+  const out: EventsSearch = {};
+  const q = str(s["q"]); if (q) out.q = q;
+  const city = str(s["city"]); if (city) out.city = city;
+  const cat = str(s["category"]); if (cat && (CATEGORIES as readonly string[]).includes(cat)) out.category = cat as Category;
+  const date = str(s["date"]); if (date) out.date = date;
+  const price = Number(s["maxPrice"]); if (s["maxPrice"] !== undefined && s["maxPrice"] !== "" && Number.isFinite(price)) out.maxPrice = price;
+  if (s["onlyAvailable"] === true || s["onlyAvailable"] === "true" || s["onlyAvailable"] === 1) out.onlyAvailable = true;
+  return out;
+}
 
 export const Route = createFileRoute("/eventos/")({
   validateSearch: searchSchema,

@@ -2,9 +2,9 @@ import { BrandLogo } from "@/components/brand-logo";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { CalendarPlus, LogOut, Menu, ScanLine, Search, ShieldCheck, Ticket, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { lazy, Suspense } from "react";
+// Menu do celular (só para quem está logado) carrega à parte: tira ~60 KB do carregamento de todas as páginas.
+const HeaderMenu = lazy(() => import("@/components/header-menu"));
 import { logout } from "@/services/auth";
 import { hasRole, useSession } from "@/services/session";
 import { legalEntityLine } from "@/lib/legal";
@@ -45,26 +45,9 @@ export function SiteHeader() {
               <Button variant="ghost" size="icon" className="hidden sm:inline-flex" aria-label="Sair" title={`Sair (${user.email})`}
                 onClick={async () => { await logout(); navigate({ to: "/" }); }}><LogOut /></Button>
               {/* Celular: o resto fica num menu, para nada sair da tela. */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="sm:hidden" aria-label="Menu"><Menu /></Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{user.email}</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild><Link to="/ingressos"><Ticket />Meus ingressos</Link></DropdownMenuItem>
-                  <DropdownMenuItem asChild><Link to="/organizador"><CalendarPlus />{hasRole(user, "organizer") ? "Meus eventos" : "Criar evento"}</Link></DropdownMenuItem>
-                  {hasRole(user, "staff", "organizer") && (
-                    <DropdownMenuItem asChild><Link to="/portaria"><ScanLine />Portaria</Link></DropdownMenuItem>
-                  )}
-                  {user.roles.includes("admin") && (
-                    <DropdownMenuItem asChild><Link to="/admin"><ShieldCheck />Admin</Link></DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem asChild><Link to="/conta"><UserRound />Minha conta</Link></DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={async () => { await logout(); navigate({ to: "/" }); }}><LogOut />Sair</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <Suspense fallback={<Button variant="ghost" size="icon" className="sm:hidden" aria-label="Menu"><Menu /></Button>}>
+                <HeaderMenu user={user} onLogout={async () => { await logout(); navigate({ to: "/" }); }} />
+              </Suspense>
             </>
           ) : (
             <>

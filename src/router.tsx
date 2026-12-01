@@ -9,8 +9,9 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
-    // Troca de página suave (View Transitions); quem pede menos movimento recebe a troca normal (CSS).
-    defaultViewTransition: true,
+    // Troca de página suave (View Transitions) só no computador: no celular a "foto" da tela inteira a cada
+    // clique atrasa a resposta ao toque. Quem pede menos movimento recebe a troca normal (CSS).
+    defaultViewTransition: typeof window !== "undefined" && !!window.matchMedia?.("(hover: hover) and (pointer: fine) and (min-width: 1024px)").matches,
     defaultPreloadStaleTime: 0,
   });
 
