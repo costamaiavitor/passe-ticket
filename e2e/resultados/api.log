@@ -11,110 +11,110 @@ BooTickets API em http://localhost:8080/api/v1 (pagamentos: mock)
 [e-mail não enviado — configure SMTP_USER/SMTP_PASS] para produtor@passe.dev: Seu evento foi aprovado: QA Entrada Grátis
 [e-mail não enviado — configure SMTP_USER/SMTP_PASS] para admin@passe.dev: Novo evento para aprovar: QA Últimos Ingressos
 [e-mail não enviado — configure SMTP_USER/SMTP_PASS] para produtor@passe.dev: Seu evento foi aprovado: QA Últimos Ingressos
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para esgota-1796178188981-5544-0-917028@teste.dev: Seus ingressos para QA Esgotado
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178190781-5580-0-984337@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178192364-5587-0-151852@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178202452-5587-2-673081@teste.dev: Seus ingressos para QA Entrada Grátis
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178207197-5588-8-564679@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178207197-5588-8-564679@teste.dev: Devolução feita: QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178207905-5587-4-788115@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178208049-5580-6-154627@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178208049-5580-6-154627@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178208049-5580-6-154627@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178208260-5588-9-117833@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para amigo-1796178208045-5587-5-859295@teste.dev: Comprador Caio Teste quer te passar um ingresso
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178207905-5587-4-788115@teste.dev: Comprador Davi Teste aceitou o ingresso de QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178236793-7106-0-761472@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178252738-7098-4-187562@teste.dev: Seus ingressos para QA Entrada Grátis
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178258737-7106-3-260367@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178258737-7106-3-260367@teste.dev: Devolução feita: QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178260510-7098-7-442487@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178261732-7106-4-422885@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178261732-7106-4-422885@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178261732-7106-4-422885@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178262039-7567-5-971713@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para amigo-1796178260750-7098-8-980530@teste.dev: Comprador Ana Teste quer te passar um ingresso
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178260510-7098-7-442487@teste.dev: Comprador Bia Teste aceitou o ingresso de QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178301676-10298-0-106502@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178326868-10298-2-384913@teste.dev: Seus ingressos para QA Entrada Grátis
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178337088-10351-3-31575@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178338203-10298-5-23270@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178338203-10298-5-23270@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178338203-10298-5-23270@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178337088-10351-3-31575@teste.dev: Devolução feita: QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178338768-12196-0-281390@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178339928-10665-6-579189@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para amigo-1796178339336-12196-1-68102@teste.dev: Comprador Caio Teste quer te passar um ingresso
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178338768-12196-0-281390@teste.dev: Comprador Davi Teste aceitou o ingresso de QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178414366-15368-0-416323@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178417569-15368-1-85995@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178429089-15947-2-488243@teste.dev: Seus ingressos para QA Entrada Grátis
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178433622-15567-8-518533@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178434160-15368-6-90666@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178434280-15947-4-465532@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178433622-15567-8-518533@teste.dev: Devolução feita: QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178434280-15947-4-465532@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178434280-15947-4-465532@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178434648-15567-9-898223@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para amigo-1796178434293-15368-7-208097@teste.dev: Comprador Eva Teste quer te passar um ingresso
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178434160-15368-6-90666@teste.dev: Comprador Davi Teste aceitou o ingresso de QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178455340-17084-0-638797@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178459938-17084-1-651341@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178471580-17519-3-600101@teste.dev: Seus ingressos para QA Entrada Grátis
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178476567-17133-6-777874@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178477468-17519-6-136215@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178476567-17133-6-777874@teste.dev: Devolução feita: QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178478296-17084-4-472934@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178478296-17084-4-472934@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178478296-17084-4-472934@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178478687-18089-2-582438@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para amigo-1796178477719-17519-7-845931@teste.dev: Comprador Ana Teste quer te passar um ingresso
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178477468-17519-6-136215@teste.dev: Comprador Davi Teste aceitou o ingresso de QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178503950-21479-0-308738@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178508588-21479-1-183256@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178524493-21479-4-419983@teste.dev: Seus ingressos para QA Entrada Grátis
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178530533-21946-4-674888@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178531374-22194-4-514369@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178530533-21946-4-674888@teste.dev: Devolução feita: QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178532607-21479-7-549177@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178532607-21479-7-549177@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178532607-21479-7-549177@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178532767-22630-2-369208@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para amigo-1796178531698-22194-5-219214@teste.dev: Comprador Eva Teste quer te passar um ingresso
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178531374-22194-4-514369@teste.dev: Comprador Davi Teste aceitou o ingresso de QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178567095-26297-0-660078@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178571629-26297-2-781865@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178581821-26297-6-969076@teste.dev: Seus ingressos para QA Entrada Grátis
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178585646-26297-8-541305@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178586187-26654-10-431704@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178585646-26297-8-541305@teste.dev: Devolução feita: QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178586647-26297-9-810914@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178586647-26297-9-810914@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178586647-26297-9-810914@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para amigo-1796178586306-26654-11-639675@teste.dev: Comprador Bia Teste quer te passar um ingresso
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178586187-26654-10-431704@teste.dev: Comprador Bia Teste aceitou o ingresso de QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178588125-26654-12-889246@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178611453-27946-0-858967@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178616879-28088-1-612793@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178628178-28088-6-990665@teste.dev: Seus ingressos para QA Entrada Grátis
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178631681-28088-8-328925@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178631681-28088-8-328925@teste.dev: Devolução feita: QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178632476-28309-9-54440@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178632570-28088-9-131402@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178632570-28088-9-131402@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178632570-28088-9-131402@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para amigo-1796178632574-28309-10-501634@teste.dev: Comprador Davi Teste quer te passar um ingresso
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178632476-28309-9-54440@teste.dev: Comprador Eva Teste aceitou o ingresso de QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178634566-28309-11-509929@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178660787-29599-0-938134@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178666165-29750-0-897707@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178681693-29750-2-214005@teste.dev: Seus ingressos para QA Entrada Grátis
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178689091-30311-5-534767@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178689966-29599-9-931331@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178689091-30311-5-534767@teste.dev: Devolução feita: QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178691183-29750-4-412322@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178691183-29750-4-412322@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178691183-29750-4-412322@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178691658-30311-6-245234@teste.dev: Seus ingressos para QA Festa Principal
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para amigo-1796178690256-29599-10-577115@teste.dev: Comprador Caio Teste quer te passar um ingresso
-[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178689966-29599-9-931331@teste.dev: Comprador Davi Teste aceitou o ingresso de QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para esgota-1796178901290-5802-0-751896@teste.dev: Seus ingressos para QA Esgotado
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178903520-5818-0-1846@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178906670-5818-1-92014@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178920678-5818-3-553627@teste.dev: Seus ingressos para QA Entrada Grátis
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178927021-6187-5-921851@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178927428-5824-8-368122@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178927021-6187-5-921851@teste.dev: Devolução feita: QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178928621-5817-0-503076@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178928621-5817-0-503076@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178928621-5817-0-503076@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178929216-5818-5-172048@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para amigo-1796178927859-5824-9-524437@teste.dev: Comprador Ana Teste quer te passar um ingresso
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178927428-5824-8-368122@teste.dev: Comprador Caio Teste aceitou o ingresso de QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178966471-7483-0-422002@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796178991485-7892-3-813716@teste.dev: Seus ingressos para QA Entrada Grátis
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179001071-8547-2-572750@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179001071-8547-2-572750@teste.dev: Devolução feita: QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179003409-7892-6-895213@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179004527-7483-4-307929@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179004578-8547-3-966243@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179004578-8547-3-966243@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179004578-8547-3-966243@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para amigo-1796179003751-7892-7-279569@teste.dev: Comprador Caio Teste quer te passar um ingresso
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179003409-7892-6-895213@teste.dev: Comprador Davi Teste aceitou o ingresso de QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179065326-11118-0-508458@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179102297-11118-1-557371@teste.dev: Seus ingressos para QA Entrada Grátis
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179117419-11277-6-898815@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179118569-11134-7-482476@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179119892-11881-1-312872@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179119892-11881-1-312872@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179119892-11881-1-312872@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179117419-11277-6-898815@teste.dev: Devolução feita: QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179123408-11277-7-898936@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para amigo-1796179119280-11134-8-209751@teste.dev: Comprador Davi Teste quer te passar um ingresso
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179118569-11134-7-482476@teste.dev: Comprador Ana Teste aceitou o ingresso de QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179223974-16467-0-204799@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179228325-16467-1-924818@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179244712-16467-3-781126@teste.dev: Seus ingressos para QA Entrada Grátis
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179251008-16952-4-681494@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179251340-16474-2-576748@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179251008-16952-4-681494@teste.dev: Devolução feita: QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179253292-16650-7-818810@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179253292-16650-7-818810@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179253292-16650-7-818810@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179253488-16952-5-860194@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para amigo-1796179251641-16474-3-909370@teste.dev: Comprador Bia Teste quer te passar um ingresso
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179251340-16474-2-576748@teste.dev: Comprador Ana Teste aceitou o ingresso de QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179283112-18180-0-157864@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179290211-18188-1-968839@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179307534-18180-4-418454@teste.dev: Seus ingressos para QA Entrada Grátis
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179315272-18501-5-699387@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179317370-18180-7-118822@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179315272-18501-5-699387@teste.dev: Devolução feita: QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179318690-18188-4-603756@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179318690-18188-4-603756@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179318690-18188-4-603756@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179319182-19149-2-985826@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para amigo-1796179317736-18180-8-132189@teste.dev: Comprador Eva Teste quer te passar um ingresso
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179317370-18180-7-118822@teste.dev: Comprador Bia Teste aceitou o ingresso de QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179357398-22751-0-498090@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179365625-22795-1-255869@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179387691-22795-3-864460@teste.dev: Seus ingressos para QA Entrada Grátis
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179399180-23745-3-150344@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179401469-22795-6-817076@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179402017-22751-5-595696@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179402017-22751-5-595696@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179402017-22751-5-595696@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179399180-23745-3-150344@teste.dev: Devolução feita: QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179403950-23745-4-675398@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para amigo-1796179401875-22795-7-688028@teste.dev: Comprador Ana Teste quer te passar um ingresso
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179401469-22795-6-817076@teste.dev: Comprador Bia Teste aceitou o ingresso de QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179448235-27535-0-11827@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179455153-27889-0-718066@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179469182-27535-6-628879@teste.dev: Seus ingressos para QA Entrada Grátis
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179475207-28244-3-168992@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179475289-27720-0-981472@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179476252-27889-7-515749@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179476252-27889-7-515749@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179476252-27889-7-515749@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179476533-27535-8-26191@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179475207-28244-3-168992@teste.dev: Devolução feita: QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para amigo-1796179475837-27720-1-594797@teste.dev: Comprador Bia Teste quer te passar um ingresso
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179475289-27720-0-981472@teste.dev: Comprador Davi Teste aceitou o ingresso de QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179506193-29435-0-579145@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179512751-29435-2-472851@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179526514-29781-5-102847@teste.dev: Seus ingressos para QA Entrada Grátis
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179532070-29435-9-464403@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179532104-29781-9-325411@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179532070-29435-9-464403@teste.dev: Devolução feita: QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para amigo-1796179532247-29781-10-417281@teste.dev: Comprador Davi Teste quer te passar um ingresso
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179533566-29435-10-69167@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179533566-29435-10-69167@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179533566-29435-10-69167@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179533706-29556-0-96601@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179532104-29781-9-325411@teste.dev: Comprador Ana Teste aceitou o ingresso de QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179564317-31109-0-997074@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179571745-31109-2-527564@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179593169-31767-4-506666@teste.dev: Seus ingressos para QA Entrada Grátis
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179602333-31109-7-200414@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179603823-31276-5-969899@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179603823-31276-5-969899@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179603823-31276-5-969899@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179602333-31109-7-200414@teste.dev: Devolução feita: QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179606000-32932-0-309343@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179607225-31109-8-739307@teste.dev: Seus ingressos para QA Festa Principal
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para amigo-1796179606563-32932-1-794344@teste.dev: Comprador Caio Teste quer te passar um ingresso
+[e-mail não enviado — configure SMTP_USER/SMTP_PASS] para qa-1796179606000-32932-0-309343@teste.dev: Comprador Caio Teste aceitou o ingresso de QA Festa Principal
