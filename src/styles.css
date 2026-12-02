@@ -208,7 +208,6 @@ html { scroll-behavior: smooth; }
   /* No toque, o "hover" gruda depois do clique: cartão parado, sem sombra animada. */
   .m-card:hover { transform: none; box-shadow: none; }
   /* Rodapé só é desenhado quando chega perto da tela. */
-  footer { content-visibility: auto; contain-intrinsic-size: auto 480px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

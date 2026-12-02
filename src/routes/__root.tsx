@@ -145,7 +145,7 @@ function RootComponent() {
     // não é erro (o navegador avisa como "promessa rejeitada").
     const quiet = (e: PromiseRejectionEvent) => {
       const r = e.reason as { name?: string; message?: string } | undefined;
-      if (r?.name === "AbortError" || /transition was (aborted|skipped)|view transition/i.test(r?.message ?? "")) e.preventDefault();
+      if (r?.name === "AbortError" || /transition was (aborted|skipped)|view ?transition/i.test(r?.message ?? "")) e.preventDefault();
     };
     window.addEventListener("unhandledrejection", quiet);
     return () => window.removeEventListener("unhandledrejection", quiet);

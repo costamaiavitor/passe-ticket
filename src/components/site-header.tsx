@@ -4,7 +4,10 @@ import { CalendarPlus, LogOut, Menu, ScanLine, Search, ShieldCheck, Ticket, User
 import { Button } from "@/components/ui/button";
 import { lazy, Suspense } from "react";
 // Menu do celular (só para quem está logado) carrega à parte: tira ~60 KB do carregamento de todas as páginas.
-const HeaderMenu = lazy(() => import("@/components/header-menu"));
+// O menu do celular chega depois (deixa a primeira abertura mais leve). Se a rede piscar no download,
+// tenta de novo uma vez antes de desistir.
+const loadMenu = () => import("@/components/header-menu");
+const HeaderMenu = lazy(() => loadMenu().catch(() => new Promise<Awaited<ReturnType<typeof loadMenu>>>((ok, fail) => setTimeout(() => loadMenu().then(ok, fail), 1500))));
 import { logout } from "@/services/auth";
 import { hasRole, useSession } from "@/services/session";
 import { legalEntityLine } from "@/lib/legal";
