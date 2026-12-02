@@ -191,7 +191,8 @@ function EventPage() {
       navigate({ to: "/checkout/$orderId", params: { orderId: order.id } });
     } catch (e) {
       setOrderError(e instanceof Error ? e.message : "Não foi possível reservar.");
-    } finally { setSubmitting(false); placing.current = false; }
+      setSubmitting(false); placing.current = false; // só libera o botão de novo se deu erro
+    }
   };
 
   return (
