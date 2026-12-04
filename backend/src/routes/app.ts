@@ -17,6 +17,16 @@ appRouter.get("/status", (_req, res) => {
   res.json({ push: pushStatus(), wallet: walletStatus(), vapidPublicKey: config.vapidPublicKey || null });
 });
 
+/** Erro que travou a tela de alguém ("A página não carregou"): vai para os logs da Vercel para a gente achar a causa. */
+const clientError = z.object({
+  message: z.string().max(500), stack: z.string().max(2000).optional(), url: z.string().max(300), ua: z.string().max(300).optional(),
+});
+appRouter.post("/client-error", rateLimit({ windowMs: 60_000, max: 10, key: (r) => `cerr:${r.ip}` }), (req, res) => {
+  const e = parse(clientError, req.body);
+  console.error("[erro-no-navegador]", JSON.stringify(e));
+  res.status(204).end();
+});
+
 const device = z.object({ token: z.string().min(10).max(4096), platform: z.enum(["android", "ios", "web"]) }).refine(
   (d) => d.platform !== "web" || isWebSubscription(d.token), { message: "Inscrição de notificação inválida." });
 

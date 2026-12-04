@@ -3,7 +3,6 @@ import {
   Outlet,
   Link,
   createRootRouteWithContext,
-  useRouter,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -18,6 +17,7 @@ import { markNativeApp, setupPush } from "@/lib/native-app";
 import { listenForInstall, registerServiceWorker } from "@/lib/pwa";
 import { useSession } from "@/services/session";
 import { DEFAULT_SHARE_IMAGE } from "@/lib/seo";
+import { isStaleVersionError, listenForStaleVersion, reloadForNewVersion, reportClientError } from "@/lib/stale-version";
 
 function NotFoundComponent() {
   return (
@@ -43,12 +43,15 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: ErrorComponentProps) {
+function ErrorComponent({ error }: ErrorComponentProps) {
   console.error(error);
-  const router = useRouter();
+  const stale = isStaleVersionError(error);
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
+    reportClientError(error);
+    // Site aberto desde antes da última atualização: recarrega sozinho e a pessoa nem vê o erro.
+    if (stale) reloadForNewVersion();
+  }, [error, stale]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -61,10 +64,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
+            // Recarrega a página inteira: resolve também quando o site foi atualizado com a aba aberta.
+            onClick={() => window.location.reload()}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Tentar de novo
@@ -140,7 +141,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useEffect(() => {
-    void restoreSession(); markNativeApp(); listenForInstall(); void registerServiceWorker();
+    void restoreSession(); markNativeApp(); listenForInstall(); void registerServiceWorker(); listenForStaleVersion();
     // A animação entre páginas é interrompida quando a pessoa clica rápido ou gira o celular: isso é normal,
     // não é erro (o navegador avisa como "promessa rejeitada").
     const quiet = (e: PromiseRejectionEvent) => {
