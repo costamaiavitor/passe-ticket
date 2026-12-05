@@ -3,7 +3,8 @@ import { Router } from "express";
 import { z } from "zod";
 import { all, now, one, run, tx } from "../db.js";
 import { toEventDetail, type EventRow } from "../domain/events.js";
-import { markRefunded, purgeCancelledEvent } from "../domain/orders.js";
+import { markRefunded, purgeCancelledEvent, splitFee } from "../domain/orders.js";
+import { config } from "../config.js";
 import { listConnections, testSplit } from "../domain/mpaccounts.js";
 import { doneRefunds, markRefundedManually, pendingRefunds, refundWindow, retryRefund } from "../domain/refunds.js";
 import { eventReviewedEmail, payoutEmail, sendEmail } from "../lib/email.js";
@@ -101,6 +102,39 @@ interface PayoutRow {
   revenue: number; direct: number; fees: number; paid_out: number; tickets: number;
 }
 
+interface FeeOrderRow {
+  event_id: string; fee: number; total: number; seller_id: string | null; application_fee: number; paid_at: string | null; method: string | null;
+}
+
+/**
+ * Quanto da taxa fica de verdade com o BooTickets, por evento, e quanto ainda não caiu na conta.
+ * - Venda que caiu na conta do BooTickets: a taxa menos a tarifa do Mercado Pago (Pix ou cartão).
+ * - Venda dividida (split): o application_fee, que o Mercado Pago só libera alguns dias depois
+ *   (14 dias no extrato real); até lá conta como "a liberar".
+ */
+export function feeNet(orders: FeeOrderRow[], at = Date.now()) {
+  const releaseMs = config.mpSplitReleaseDays * 86400_000;
+  const out = new Map<string, { net: number; toRelease: number; until: string | null }>();
+  for (const o of orders) {
+    const e = out.get(o.event_id) ?? { net: 0, toRelease: 0, until: null };
+    if (o.seller_id) {
+      const fee = o.application_fee > 0 ? o.application_fee : splitFee(o, o.method === "card" ? "card" : "pix");
+      e.net += fee;
+      const release = o.paid_at ? Date.parse(o.paid_at) + releaseMs : 0;
+      if (release > at) {
+        e.toRelease += fee;
+        const day = new Date(release).toISOString();
+        if (!e.until || day > e.until) e.until = day;
+      }
+    } else {
+      const rate = o.method === "card" ? config.mpCardFeeRate : config.mpPixFeeRate;
+      e.net += o.fee - Math.round(o.total * rate);
+    }
+    out.set(o.event_id, e);
+  }
+  return out;
+}
+
 /**
  * Quanto cada organizador tem a receber, por evento. O organizador recebe o valor cheio dos ingressos
  * (subtotal dos pedidos pagos); a taxa de 11% fica com o BooTickets e cobre as tarifas do Mercado Pago.
@@ -122,7 +156,15 @@ adminRouter.get("/payouts", async (_req, res) => {
   const history = await all<{ id: string; event_id: string; amount: number; note: string; paid_at: string }>(
     "SELECT id, event_id, amount, note, paid_at FROM organizer_payouts ORDER BY paid_at DESC",
   );
+  const paidOrders = await all<FeeOrderRow>(
+    `SELECT o.event_id, o.fee, o.total, o.seller_id, o.application_fee, o.paid_at, op.method
+     FROM orders o LEFT JOIN order_payments op ON op.id = o.paid_payment_id
+     WHERE o.status = 'paid' AND o.fee > 0`,
+  );
+  const net = feeNet(paidOrders);
   res.json(rows.map((r) => ({
+    feesNet: net.get(r.event_id)?.net ?? 0, feesToRelease: net.get(r.event_id)?.toRelease ?? 0,
+    feesReleaseUntil: net.get(r.event_id)?.until ?? null,
     eventId: r.event_id, title: r.title, slug: r.slug, startsAt: r.starts_at, status: r.status, tickets: r.tickets,
     organizer: { id: r.organizer_id, name: r.organizer_name, email: r.organizer_email, pixKey: r.payout_pix_key ?? "", holder: r.payout_holder ?? "" },
     // direct = vendas que já caíram na conta Mercado Pago do organizador (split): não entram no repasse manual.

@@ -52,6 +52,8 @@ export const config = {
   // Cartão usa a tarifa mais alta (recebimento na hora): se a conta dele tiver tarifa menor, ele fica com um pouco mais.
   mpPixFeeRate: Number(env["MP_PIX_FEE_RATE"] ?? 0.0099),
   mpCardFeeRate: Number(env["MP_CARD_FEE_RATE"] ?? 0.0498),
+  // Dias até o Mercado Pago liberar a taxa do BooTickets numa venda dividida (visto no extrato: 14).
+  mpSplitReleaseDays: Number(env["MP_SPLIT_RELEASE_DAYS"] ?? 14),
   reservationMinutes: Number(env["ORDER_RESERVATION_MINUTES"] ?? 15),
   maxTicketsPerOrder: Number(env["MAX_TICKETS_PER_ORDER"] ?? 10),
   defaultMaxPerCpf: 2,

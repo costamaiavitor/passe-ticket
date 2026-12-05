@@ -328,11 +328,24 @@ function Payouts() {
   if (!data?.length) return <p className="rounded-xl border p-8 text-center text-sm text-muted-foreground">Nenhuma venda paga ainda.</p>;
   const total = data.reduce((s, r) => s + r.balance, 0);
   const fees = data.reduce((s, r) => s + r.platformFees, 0);
+  const feesNet = data.reduce((s, r) => s + (r.feesNet ?? 0), 0);
+  const toRelease = data.reduce((s, r) => s + (r.feesToRelease ?? 0), 0);
+  const releaseUntil = data.map((r) => r.feesReleaseUntil).filter(Boolean).sort().at(-1);
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Total a repassar</p><p className="mt-1 text-2xl font-semibold text-primary">{brl(total)}</p></div>
-        <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Taxas do BooTickets (antes das tarifas do Mercado Pago)</p><p className="mt-1 text-2xl font-semibold">{brl(fees)}</p></div>
+        <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Taxas cobradas dos compradores</p><p className="mt-1 text-2xl font-semibold">{brl(fees)}</p></div>
+        <div className="rounded-xl border bg-card p-4">
+          <p className="text-xs text-muted-foreground">Fica com o BooTickets (já sem a tarifa do Mercado Pago)</p>
+          <p className="mt-1 text-2xl font-semibold">{brl(feesNet)}</p>
+          <p className="mt-1 text-xs text-muted-foreground">Tarifa do Mercado Pago: {brl(fees - feesNet)} (estimada)</p>
+        </div>
+        <div className="rounded-xl border bg-card p-4">
+          <p className="text-xs text-muted-foreground">Ainda a liberar no Mercado Pago</p>
+          <p className="mt-1 text-2xl font-semibold">{brl(toRelease)}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{toRelease > 0 && releaseUntil ? `Taxa das vendas divididas; cai até ${fmtDate(releaseUntil)}.` : "Nada preso: tudo já foi liberado."}</p>
+        </div>
       </div>
       <p className="mt-3 text-xs text-muted-foreground">
         Como funciona: faça o Pix para o organizador pelo app do banco e depois registre aqui. O organizador recebe um e-mail e vê o valor em “Já recebido”.
@@ -369,6 +382,9 @@ function PayoutCard({ row }: { row: PayoutRow }) {
           {!!row.direct && <p className="text-muted-foreground">Direto no Mercado Pago <span className="text-foreground">{brl(row.direct)}</span></p>}
           <p className="text-muted-foreground">Repassado <span className="text-foreground">{brl(row.paidOut)}</span></p>
           <p className="font-semibold text-primary">Saldo {brl(row.balance)}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Taxa {brl(row.platformFees)} · fica {brl(row.feesNet ?? 0)}{row.feesToRelease ? ` · a liberar ${brl(row.feesToRelease)}` : ""}
+          </p>
         </div>
       </div>
       <div className="mt-3 flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-sm">

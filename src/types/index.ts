@@ -201,6 +201,8 @@ export interface PayoutRow {
   eventId: string; title: string; slug: string; startsAt: string; status: string; tickets: number;
   organizer: { id: string; name: string; email: string; pixKey: string; holder: string };
   revenue: number; platformFees: number; paidOut: number; balance: number;
+  /** Taxa que fica de fato com o BooTickets (já tirada a tarifa do Mercado Pago) e quanto dela ainda não foi liberado. */
+  feesNet?: number; feesToRelease?: number; feesReleaseUntil?: string | null;
   /** Vendas que caíram direto na conta Mercado Pago do organizador (não entram no saldo a repassar). */
   direct?: number;
   history: Array<{ id: string; amount: number; note: string; paidAt: string }>;
