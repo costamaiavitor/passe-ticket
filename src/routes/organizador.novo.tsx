@@ -7,13 +7,13 @@ import { SiteHeader } from "@/components/site-header";
 import { RequireAuth } from "@/components/require-auth";
 import { EventCard } from "@/components/event-card";
 import { AGES, ageToInfo, CATEGORIES, centsFrom, Chips, COVERS, CoverPicker, inputCls, Label, origin, presetCover, Section, TextField, TICKET_NAMES } from "@/components/event-form";
-import { AccessFields, CouponDrafts, CourtesyDrafts, type DraftCourtesy } from "@/components/event-promos";
+import { AccessFields, LotModeField, CouponDrafts, CourtesyDrafts, type DraftCourtesy } from "@/components/event-promos";
 import { Button } from "@/components/ui/button";
 import { createEvent, type NewCoupon, type NewEvent } from "@/services/organizer";
 import { getSession, hasRole, setSession, useSession } from "@/services/session";
 import { brl, categoryLabel, platformFee } from "@/utils/format";
 import { cn } from "@/lib/utils";
-import type { EventCategory, OrganizerEvent } from "@/types";
+import type { EventCategory, LotMode, OrganizerEvent } from "@/types";
 
 export const Route = createFileRoute("/organizador/novo")({
   head: () => ({ meta: [{ title: "Criar evento — BooTickets" }, { name: "robots", content: "noindex" }] }),
@@ -66,6 +66,7 @@ function CreateEvent() {
   const [batches, setBatches] = useState<BatchForm[]>([newBatch("Pista")]);
   const [visibility, setVisibility] = useState<"public" | "unlisted">("public");
   const [accessCode, setAccessCode] = useState("");
+  const [lotMode, setLotMode] = useState<LotMode>("per_type");
   const [coupons, setCoupons] = useState<NewCoupon[]>([]);
   const [courtesies, setCourtesies] = useState<DraftCourtesy[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
@@ -126,7 +127,7 @@ function CreateEvent() {
       title: title.trim(), category, coverUrl, startsAt: new Date(startsAt).toISOString(),
       venue: venue.trim(), city: city.trim(), address: address.trim(), description: description.trim(),
       importantInfo, maxTicketsPerCpf: maxPerCpf, maxTransfers: 1,
-      visibility, accessCode: accessCode.trim(),
+      visibility, accessCode: accessCode.trim(), lotMode,
       batches: batches.map((b) => ({
         name: lotName(batches, b), ticketType: b.type.trim(), price: b.price, total: Number(b.total),
         salesStart, salesEnd: new Date(startsAt).toISOString(),
@@ -176,8 +177,9 @@ function CreateEvent() {
             </div>
           </Section>
 
-          <Section n={3} title="Ingressos" hint="Lotes do mesmo tipo viram sozinhos: o 2º lote de Pista só abre quando o 1º esgotar.">
+          <Section n={3} title="Ingressos" hint="O 2º lote só abre quando o 1º esgotar. Escolha abaixo se cada tipo vira sozinho ou todos juntos.">
             <div className="space-y-3">
+              <LotModeField value={lotMode} onChange={setLotMode} />
               {batches.map((b, i) => (
                 <div key={b.key} className="rounded-lg border bg-surface p-3">
                   <div className="flex items-center justify-between">

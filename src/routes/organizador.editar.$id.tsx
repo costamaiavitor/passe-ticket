@@ -10,12 +10,12 @@ import {
   AGES, ageToInfo, CATEGORIES, centsFrom, Chips, CoverPicker, fromLocalParts, inputCls, Label, Section, splitInfo,
   TextField, TICKET_NAMES, toLocalParts,
 } from "@/components/event-form";
-import { AccessFields, CouponsManager, CourtesiesManager } from "@/components/event-promos";
+import { AccessFields, CouponsManager, CourtesiesManager, LotModeField } from "@/components/event-promos";
 import { Button } from "@/components/ui/button";
 import { addBatch, deleteBatch, eventPanelQuery, updateBatch, updateEvent, type BatchEdit, type EventEdit } from "@/services/organizer";
 import { brl, categoryLabel, platformFee } from "@/utils/format";
 import { cn } from "@/lib/utils";
-import type { EventCategory, EventPanel } from "@/types";
+import type { EventCategory, EventPanel, LotMode } from "@/types";
 
 export const Route = createFileRoute("/organizador/editar/$id")({
   head: () => ({ meta: [{ title: "Editar evento — BooTickets" }, { name: "robots", content: "noindex" }] }),
@@ -85,6 +85,7 @@ function EditEvent({ ev }: { ev: EventPanel }) {
   const [maxPerCpf, setMaxPerCpf] = useState(ev.maxTicketsPerCpf);
   const [visibility, setVisibility] = useState<"public" | "unlisted">(ev.visibility ?? "public");
   const [accessCode, setAccessCode] = useState(ev.accessCode ?? "");
+  const [lotMode, setLotMode] = useState<LotMode>(ev.lotMode ?? "per_type");
   const [lots, setLots] = useState<LotForm[]>(() => ev.salesByBatch.map((b) => ({
     key: nextKey++, id: b.id, name: b.name, type: b.ticketType ?? b.name, origType: b.ticketType ?? b.name, price: b.price, total: String(b.total),
     taken: b.sold + b.reserved, paused: b.status !== "active", removed: false,
@@ -124,12 +125,12 @@ function EditEvent({ ev }: { ev: EventPanel }) {
       const next: Required<Omit<EventEdit, "maxTransfers" | "acceptOrganizerTerms">> = {
         title: title.trim(), category, coverUrl, startsAt, venue: venue.trim(), city: city.trim(), address: address.trim(),
         description: description.trim(), importantInfo, maxTicketsPerCpf: maxPerCpf,
-        visibility, accessCode: accessCode.trim(),
+        visibility, accessCode: accessCode.trim(), lotMode,
       };
       const prev: typeof next = {
         title: ev.title, category: ev.category, coverUrl: ev.coverUrl, startsAt: ev.startsAt, venue: ev.venue, city: ev.city,
         address: ev.address, description: ev.description, importantInfo: ev.importantInfo, maxTicketsPerCpf: ev.maxTicketsPerCpf,
-        visibility: ev.visibility ?? "public", accessCode: ev.accessCode ?? "",
+        visibility: ev.visibility ?? "public", accessCode: ev.accessCode ?? "", lotMode: ev.lotMode ?? "per_type",
       };
       const diff: EventEdit = {};
       for (const k of Object.keys(next) as (keyof typeof next)[])
@@ -215,6 +216,7 @@ function EditEvent({ ev }: { ev: EventPanel }) {
 
         <Section n={3} title="Ingressos e preços" hint="Quem já comprou paga o preço antigo. O novo preço vale para as próximas compras.">
           <div className="space-y-3">
+            <LotModeField value={lotMode} onChange={setLotMode} />
             {lots.map((l) => {
               if (l.removed) return null;
               const label = l.id ? l.name : newLotName(lots, l) || "Novo ingresso";

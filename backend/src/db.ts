@@ -221,6 +221,8 @@ END $$;
 -- Evento privado (só com o link) e palavra-senha para comprar ('' = sem senha).
 ALTER TABLE events ADD COLUMN IF NOT EXISTS visibility TEXT NOT NULL DEFAULT 'public';
 ALTER TABLE events ADD COLUMN IF NOT EXISTS access_code TEXT NOT NULL DEFAULT '';
+-- Virada de lote: 'per_type' = cada tipo de ingresso vira sozinho; 'together' = todos os tipos viram juntos.
+ALTER TABLE events ADD COLUMN IF NOT EXISTS lot_mode TEXT NOT NULL DEFAULT 'per_type';
 
 -- Cupons de desconto (percentual ou valor fixo por ingresso). max_uses conta ingressos; NULL = sem limite.
 CREATE TABLE IF NOT EXISTS coupons (

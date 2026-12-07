@@ -43,8 +43,12 @@ export interface EventDetail extends EventSummary {
   visibility?: "public" | "unlisted";
   /** Pede palavra-senha para comprar (a senha em si nunca vem para o público). */
   requiresAccessCode?: boolean;
+  /** Virada de lote: cada tipo vira sozinho (per_type) ou todos os tipos viram juntos (together). */
+  lotMode?: LotMode;
   batches: Batch[];
 }
+
+export type LotMode = "per_type" | "together";
 
 export interface EventFilters {
   q?: string | undefined;

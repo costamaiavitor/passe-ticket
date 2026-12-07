@@ -4,7 +4,7 @@ import { Loading } from "@/components/motion";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Eye, EyeOff, Gift, Globe, KeyRound, Link2, Lock, Pause, Play, Plus, Tag, Trash2, X } from "lucide-react";
+import { Eye, EyeOff, Gift, Globe, KeyRound, Layers, Link2, Lock, Pause, Play, Plus, Shuffle, Tag, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { centsFrom, inputCls, Label } from "@/components/event-form";
 import {
@@ -13,12 +13,37 @@ import {
 } from "@/services/organizer";
 import { brl } from "@/utils/format";
 import { cn } from "@/lib/utils";
-import type { Coupon, Courtesy } from "@/types";
+import type { Coupon, Courtesy, LotMode } from "@/types";
 
 export const formatCpf = (v: string) =>
   v.replace(/\D/g, "").slice(0, 11).replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2");
 
 export const couponLabel = (c: Pick<Coupon, "kind" | "value">) => (c.kind === "percent" ? `${c.value}% off` : `${brl(c.value)} off por ingresso`);
+
+// ---------------- Virada de lote ----------------
+
+/** Como os lotes viram: cada tipo de ingresso sozinho, ou todos os tipos juntos (1º lote de todos, depois 2º…). */
+export function LotModeField({ value, onChange }: { value: LotMode; onChange: (v: LotMode) => void }) {
+  const opt = (v: LotMode, icon: React.ReactNode, title: string, desc: string) => (
+    <button type="button" onClick={() => onChange(v)} aria-pressed={value === v}
+      className={cn("flex items-start gap-3 rounded-lg border p-3 text-left transition-colors",
+        value === v ? "border-primary bg-primary/5" : "hover:border-muted-foreground/40")}>
+      <span className={cn("mt-0.5", value === v ? "text-primary" : "text-muted-foreground")}>{icon}</span>
+      <span><span className="block text-sm font-medium">{title}</span><span className="block text-xs text-muted-foreground">{desc}</span></span>
+    </button>
+  );
+  return (
+    <div>
+      <Label>Como os lotes viram</Label>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {opt("per_type", <Shuffle className="size-4" />, "Cada tipo vira sozinho",
+          "Ex.: o 2º lote Masculino abre quando o 1º Masculino esgotar. O Feminino segue no lote dele.")}
+        {opt("together", <Layers className="size-4" />, "Todos os tipos viram juntos",
+          "Quando um tipo esgota (ou você vira), todos passam para o próximo lote ao mesmo tempo.")}
+      </div>
+    </div>
+  );
+}
 
 // ---------------- Público / privado e palavra-senha ----------------
 export function AccessFields({ visibility, onVisibility, accessCode, onAccessCode, isNew, wasPrivate }: {

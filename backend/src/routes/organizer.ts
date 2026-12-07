@@ -46,6 +46,8 @@ const eventSchema = z.object({
   visibility: z.enum(["public", "unlisted"]).default("public"),
   // Palavra-senha para comprar ('' = sem senha).
   accessCode: z.string().trim().max(40).default(""),
+  // Virada de lote: cada tipo vira sozinho ("per_type") ou todos os tipos viram juntos ("together").
+  lotMode: z.enum(["per_type", "together"]).default("per_type"),
   batches: z.array(batchSchema).default([]),
 });
 const couponSchema = z.object({
@@ -123,7 +125,7 @@ organizerRouter.get("/events/:id", async (req, res) => {
     `SELECT b.*, COALESCE((SELECT SUM(COALESCE(t.price, o.subtotal / GREATEST(o.quantity, 1))) FROM tickets t JOIN orders o ON o.id = t.order_id
                  WHERE t.batch_id = b.id AND o.status = 'paid'), 0) revenue
      FROM batches b WHERE b.event_id = ? ORDER BY b.position, b.price`, id);
-  const live = batchStatuses(lots);
+  const live = batchStatuses(lots, undefined, e.lot_mode);
   res.json({
     ...(await organizerView(e, user(req).id)),
     salesByBatch: lots.map((b) => ({
@@ -164,11 +166,11 @@ organizerRouter.post("/events", async (req, res) => {
   await tx(async () => {
     await run(
       `INSERT INTO events (id, slug, organizer_id, title, category, cover_url, starts_at, venue, city, address, description,
-        important_info, refund_policy, max_transfers, transfer_deadline, max_per_cpf, status, created_at, visibility, access_code)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        important_info, refund_policy, max_transfers, transfer_deadline, max_per_cpf, status, created_at, visibility, access_code, lot_mode)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       id, slug, a.id, d.title, d.category, d.coverUrl, new Date(d.startsAt).toISOString(), d.venue, d.city, d.address, d.description,
       JSON.stringify(d.importantInfo), d.refundPolicy, d.maxTransfers,
-      d.transferDeadline ? new Date(d.transferDeadline).toISOString() : null, d.maxTicketsPerCpf, status, now(), d.visibility, d.accessCode,
+      d.transferDeadline ? new Date(d.transferDeadline).toISOString() : null, d.maxTicketsPerCpf, status, now(), d.visibility, d.accessCode, d.lotMode,
     );
     for (const [i, b] of d.batches.entries()) batchIds.push(await insertBatch(id, b, i));
     for (const c of d.coupons) await createCoupon(id, c);
@@ -224,6 +226,7 @@ organizerRouter.patch("/events/:id", async (req, res) => {
     transferDeadline: ["transfer_deadline", (v: string | null) => (v ? new Date(v).toISOString() : null)],
     maxTicketsPerCpf: ["max_per_cpf", (v) => v], status: ["status", (v) => v],
     visibility: ["visibility", (v) => v], accessCode: ["access_code", (v) => v],
+    lotMode: ["lot_mode", (v) => v],
   };
   const sets: string[] = [];
   const vals: (string | number | null)[] = [];

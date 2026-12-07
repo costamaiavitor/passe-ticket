@@ -58,10 +58,31 @@ function BatchSwitch({ ev }: { ev: EventPanel }) {
   for (const b of ev.salesByBatch) if (b.category) groups.set(b.category, [...(groups.get(b.category) ?? []), b]);
   const multi = [...groups.values()].filter((g) => g.length > 1);
   if (!multi.length || ev.status === "cancelled") return null;
+  const together = ev.lotMode === "together";
+  // Modo "todos juntos": um só par de botões, que vira (ou desfaz) o lote de todos os tipos ao mesmo tempo.
+  const selling = multi.flatMap((g) => g.filter((b) => b.saleStatus === "active" || b.saleStatus === "paused").slice(0, 1));
+  const nexts = multi.flatMap((g) => g.filter((b) => b.saleStatus === "upcoming").slice(0, 1));
+  const canBack = multi.some((g) => g.some((b, i) => i < g.length - 1 && b.status === "closed" && b.sold + b.reserved < b.total));
+  const names = (bs: typeof selling) => bs.map((b) => `“${b.name}”`).join(", ");
   return (
     <div className="mt-3 space-y-2 rounded-lg border p-3 text-sm">
-      <p className="text-xs text-muted-foreground">Virar lote: encerra o lote que está à venda e abre o próximo na hora, mesmo que ainda sobrem ingressos. Quem já comprou não é afetado.</p>
-      {multi.map((g) => {
+      <p className="text-xs text-muted-foreground">
+        {together
+          ? "Os lotes deste evento viram todos juntos: virar encerra o lote atual de todos os tipos e abre o próximo de cada um na hora. Quem já comprou não é afetado."
+          : "Virar lote: encerra o lote que está à venda e abre o próximo na hora, mesmo que ainda sobrem ingressos. Quem já comprou não é afetado."}
+      </p>
+      {together && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="min-w-0 font-medium">Todos os tipos <span className="font-normal text-muted-foreground">· {selling.length ? `à venda: ${selling.map((b) => b.name).join(", ")}` : "nenhum lote à venda"}</span></span>
+          <span className="flex gap-2">
+            {canBack && <Button size="sm" variant="outline" disabled={m.isPending}
+              onClick={() => setConfirm({ category: multi[0]![0]!.category!, direction: "back", text: "Reabrir o lote anterior de todos os tipos? Os lotes atuais voltam a ficar como próximos." })}>Voltar ao anterior</Button>}
+            {selling.length > 0 && nexts.length > 0 && <Button size="sm" disabled={m.isPending}
+              onClick={() => setConfirm({ category: multi[0]![0]!.category!, direction: "next", text: `Encerrar ${names(selling)} e abrir ${names(nexts)}?` })}>Virar todos para o próximo lote</Button>}
+          </span>
+        </div>
+      )}
+      {!together && multi.map((g) => {
         const cur = g.find((b) => b.saleStatus === "active" || b.saleStatus === "paused");
         const next = cur ? g.slice(g.indexOf(cur) + 1).find((b) => b.saleStatus === "upcoming") : undefined;
         const prev = [...g.slice(0, cur ? g.indexOf(cur) : g.length)].reverse().find((b) => b.status === "closed" && b.sold + b.reserved < b.total);

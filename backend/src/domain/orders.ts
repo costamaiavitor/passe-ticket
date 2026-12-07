@@ -169,7 +169,7 @@ export async function createOrder(userId: string, input: {
     if (ev.access_code && normalizeCode(input.accessCode ?? "") !== normalizeCode(ev.access_code))
       throw new HttpError(403, "ACCESS_CODE", "Palavra-senha incorreta. Peça a senha para o organizador do evento.");
     const siblings = await all<BatchRow>("SELECT * FROM batches WHERE event_id = ? ORDER BY id FOR UPDATE", ev.id);
-    const statuses = batchStatuses(siblings);
+    const statuses = batchStatuses(siblings, undefined, ev.lot_mode);
     const lines: { b: BatchRow; holders: Holder[] }[] = [];
     const left = (b: BatchRow) => b.total - b.sold - b.reserved;
     const wanted = new Map(items.map((it) => [it.batchId, it.holders.length]));

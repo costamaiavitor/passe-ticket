@@ -7,7 +7,11 @@ export interface EventRow {
   refund_policy: string; max_transfers: number; transfer_deadline: string | null; max_per_cpf: number;
   featured: number; status: string; created_at: string; review_note?: string;
   visibility: "public" | "unlisted"; access_code: string;
+  lot_mode?: LotMode;
 }
+
+/** Virada de lote: cada tipo de ingresso vira sozinho, ou todos os tipos viram juntos (1º lote de todos, depois 2º…). */
+export type LotMode = "per_type" | "together";
 
 /** Palavra-senha comparada sem diferenciar maiúsculas, acentos e espaços nas pontas. */
 export const normalizeCode = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
@@ -43,8 +47,21 @@ export function categoryOf(b: Pick<BatchRow, "ticket_type" | "name">) {
  * Virada automática de lote: dentro da mesma categoria, na ordem de cadastro, um lote só abre
  * depois que todos os anteriores esgotaram ou encerraram. Os seguintes ficam "upcoming" (em breve).
  */
-export function batchStatuses(batches: BatchRow[], at = new Date().toISOString()) {
+export function batchStatuses(batches: BatchRow[], at = new Date().toISOString(), mode: LotMode = "per_type") {
   const result = new Map<string, PublicBatchStatus>();
+  if (mode === "together") {
+    const { groups, round, base } = lotRounds(batches, at);
+    for (const g of groups) {
+      // Tipo com menos lotes que os outros: o último lote dele segue valendo nas rodadas seguintes.
+      const cur = Math.min(round, g.length - 1);
+      g.forEach((b, i) => {
+        const st = base.get(b.id)!;
+        result.set(b.id, i < cur ? (st === "soldout" ? "soldout" : "closed")
+          : i > cur && (st === "active" || st === "paused") ? "upcoming" : st);
+      });
+    }
+    return result;
+  }
   const blocked = new Set<string>();
   for (const b of [...batches].sort((x, y) => x.position - y.position)) {
     const base = batchStatus(b, at);
@@ -54,6 +71,24 @@ export function batchStatuses(batches: BatchRow[], at = new Date().toISOString()
     if (base !== "soldout" && base !== "closed") blocked.add(group);
   }
   return result;
+}
+
+/**
+ * Modo "todos juntos": os lotes de cada tipo, em ordem, formam rodadas (1º lote de todos os tipos, 2º lote…).
+ * A rodada vira para todo mundo assim que um lote dela esgota ou encerra (por data ou virada manual).
+ * O último lote de um tipo não puxa a virada dos outros (ex.: VIP de lote único esgotado não vira a Pista).
+ */
+export function lotRounds(batches: BatchRow[], at = new Date().toISOString()) {
+  const byType = new Map<string, BatchRow[]>();
+  for (const b of [...batches].sort((x, y) => x.position - y.position || x.price - y.price))
+    byType.set(categoryOf(b), [...(byType.get(categoryOf(b)) ?? []), b]);
+  const groups = [...byType.values()];
+  const base = new Map(batches.map((b) => [b.id, batchStatus(b, at)]));
+  const done = (b: BatchRow) => ["soldout", "closed"].includes(base.get(b.id)!);
+  const last = Math.max(0, ...groups.map((g) => g.length - 1));
+  let round = 0;
+  while (round < last && groups.some((g) => round < g.length - 1 && done(g[round]!))) round++;
+  return { groups, round, last, base };
 }
 
 export function toBatch(b: BatchRow, status: PublicBatchStatus = batchStatus(b)) {
@@ -72,6 +107,8 @@ export function toBatch(b: BatchRow, status: PublicBatchStatus = batchStatus(b))
 export async function switchBatch(eventId: string, category: string, direction: "next" | "back") {
   return tx(async () => {
     const all_ = await all<BatchRow>("SELECT * FROM batches WHERE event_id = ? ORDER BY position, price FOR UPDATE", eventId);
+    const ev = await one<{ starts_at: string; lot_mode: LotMode }>("SELECT starts_at, lot_mode FROM events WHERE id = ?", eventId);
+    if (ev?.lot_mode === "together") return switchRound(all_, direction, ev.starts_at);
     const group = all_.filter((b) => categoryOf(b) === category.trim().toLowerCase());
     if (!group.length) throw notFound("Tipo de ingresso não encontrado neste evento.");
     const at = new Date().toISOString();
@@ -89,18 +126,41 @@ export async function switchBatch(eventId: string, category: string, direction: 
     const upto = cur < 0 ? group.length : cur;
     const prev = [...group.slice(0, upto)].reverse().find((b) => b.status === "closed" && b.sold + b.reserved < b.total);
     if (!prev) throw conflict("NO_PREVIOUS_BATCH", "Não há lote anterior encerrado para reabrir.");
-    const ev = await one<{ starts_at: string }>("SELECT starts_at FROM events WHERE id = ?", eventId);
     await run("UPDATE batches SET status = 'active', sales_end = CASE WHEN sales_end < ? THEN ? ELSE sales_end END WHERE id = ?",
       at, ev?.starts_at ?? at, prev.id);
     return { reopened: prev.name };
   });
 }
 
+/** Virada manual no modo "todos juntos": encerra o lote atual de todos os tipos e abre o seguinte de cada um (ou desfaz). */
+async function switchRound(batches: BatchRow[], direction: "next" | "back", startsAt: string) {
+  const at = new Date().toISOString();
+  const { groups, round, last, base } = lotRounds(batches, at);
+  if (!groups.length) throw notFound("Este evento ainda não tem lotes.");
+  const names = (bs: BatchRow[]) => bs.map((b) => b.name).join(", ");
+  if (direction === "next") {
+    if (round >= last) throw conflict("LAST_BATCH", "Este já é o último lote. Crie novos lotes para virar.");
+    const closing = groups.filter((g) => round < g.length - 1).map((g) => g[round]!);
+    const opening = groups.filter((g) => round + 1 < g.length).map((g) => g[round + 1]!);
+    for (const b of closing) if (b.status !== "closed") await run("UPDATE batches SET status = 'closed' WHERE id = ?", b.id);
+    for (const b of opening) await run(
+      "UPDATE batches SET status = 'active', sales_start = CASE WHEN sales_start > ? THEN ? ELSE sales_start END WHERE id = ?", at, at, b.id);
+    return { closed: names(closing), opened: names(opening) };
+  }
+  if (round === 0) throw conflict("NO_PREVIOUS_BATCH", "Não há lote anterior para reabrir.");
+  const prev = groups.filter((g) => round - 1 < g.length - 1).map((g) => g[round - 1]!);
+  if (prev.some((b) => base.get(b.id) === "soldout"))
+    throw conflict("PREVIOUS_SOLD_OUT", "Um dos lotes anteriores esgotou, então não dá para voltar a rodada.");
+  for (const b of prev) await run(
+    "UPDATE batches SET status = 'active', sales_end = CASE WHEN sales_end < ? THEN ? ELSE sales_end END WHERE id = ?", at, startsAt, b.id);
+  return { reopened: names(prev) };
+}
+
 export const batchesOf = (eventId: string) =>
   all<BatchRow>("SELECT * FROM batches WHERE event_id = ? ORDER BY position, price", eventId);
 
 function summary(e: EventRow, batches: BatchRow[]) {
-  const statuses = batchStatuses(batches);
+  const statuses = batchStatuses(batches, undefined, e.lot_mode);
   const open = batches.filter((b) => statuses.get(b.id) === "active");
   const left = open.reduce((s, b) => s + b.total - b.sold - b.reserved, 0);
   const cap = open.reduce((s, b) => s + b.total, 0);
@@ -145,7 +205,8 @@ export async function toEventDetail(e: EventRow) {
     visibility: e.visibility ?? "public",
     // Só avisa que existe senha; a senha em si nunca sai para o público.
     requiresAccessCode: !!e.access_code,
-    batches: (() => { const st = batchStatuses(batches); return batches.map((b) => toBatch(b, st.get(b.id))); })(),
+    lotMode: e.lot_mode ?? "per_type",
+    batches: (() => { const st = batchStatuses(batches, undefined, e.lot_mode);return batches.map((b) => toBatch(b, st.get(b.id))); })(),
   };
 }
 
