@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { RequireAuth } from "@/components/require-auth";
 import { Button } from "@/components/ui/button";
-import { allEventsQuery, approveEvent, mpAccountsQuery, testMpAccount, purgeEvent, markRefundedOutside, payoutsQuery, registerPayout, rejectEvent, reviewEventsQuery,
+import { adminRemoveEvent, allEventsQuery, approveEvent, mpAccountsQuery, testMpAccount, purgeEvent, markRefundedOutside, payoutsQuery, registerPayout, rejectEvent, reviewEventsQuery,
   refundsQuery, retryRefund, markRefundManual } from "@/services/admin";
 import { brl, fmtDate, fmtTime } from "@/utils/format";
 import { cn } from "@/lib/utils";
@@ -125,6 +125,22 @@ function AllEvents() {
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ["admin-events"] }); void qc.invalidateQueries({ queryKey: ["events"] }); toast.success("Evento apagado do site."); },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível apagar."),
   });
+  const remove = useMutation({
+    mutationFn: adminRemoveEvent,
+    onSuccess: (r) => {
+      void qc.invalidateQueries({ queryKey: ["admin-events"] }); void qc.invalidateQueries({ queryKey: ["events"] }); void qc.invalidateQueries({ queryKey: ["admin-payouts"] });
+      if (r.deleted) toast.success("Festa excluída do site.");
+      else if (r.refundFailed) toast.error(`Festa cancelada. ${r.refunded} compra(s) estornada(s), mas ${r.refundFailed} falhou(aram): ${r.errors[0] ?? "erro no Mercado Pago"}. Veja em Devoluções.`, { duration: 15000 });
+      else toast.success(`Festa cancelada e ${r.refunded} compra(s) estornada(s).`);
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível excluir."),
+  });
+  const askRemove = (e: { id: string; title: string; sold: number }) => {
+    const msg = e.sold
+      ? `"${e.title}" tem ${e.sold} ingresso(s) vendido(s).\n\nA festa sai do site, TODOS os compradores recebem o dinheiro de volta (estorno no Mercado Pago) e os ingressos deixam de valer. Não dá para desfazer.\n\nCancelar e estornar?`
+      : `Excluir "${e.title}"? Ela some do site junto com os lotes. Não dá para desfazer.`;
+    if (window.confirm(msg)) remove.mutate(e.id);
+  };
   if (isLoading) return <Loading />;
   if (error) return <p className="text-sm text-destructive">{error.message}</p>;
   const term = q.trim().toLowerCase();
@@ -148,6 +164,10 @@ function AllEvents() {
               <Button asChild size="sm" variant="secondary"><Link to="/organizador/evento/$id" params={{ id: e.id }}>Painel</Link></Button>
               {e.status !== "cancelled" && <Button asChild size="sm" variant="outline"><Link to="/organizador/editar/$id" params={{ id: e.id }}>Editar</Link></Button>}
               <Button asChild size="sm" variant="ghost"><Link to="/eventos/$id" params={{ id: e.slug }}><ExternalLink /></Link></Button>
+              {e.status !== "cancelled" && (
+                <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" disabled={remove.isPending}
+                  aria-label={`Excluir ${e.title}`} title="Excluir festa" onClick={() => askRemove(e)}><Trash2 /></Button>
+              )}
               {e.status === "cancelled" && (
                 <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" disabled={purge.isPending}
                   aria-label={`Apagar ${e.title} de vez`} title="Apagar de vez"

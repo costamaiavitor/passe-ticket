@@ -3,7 +3,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { all, now, one, run, tx } from "../db.js";
 import { toEventDetail, type EventRow } from "../domain/events.js";
-import { markRefunded, purgeCancelledEvent, splitFee } from "../domain/orders.js";
+import { markRefunded, purgeCancelledEvent, removeEvent, splitFee } from "../domain/orders.js";
 import { config } from "../config.js";
 import { listConnections, testSplit } from "../domain/mpaccounts.js";
 import { doneRefunds, markRefundedManually, pendingRefunds, refundWindow, retryRefund } from "../domain/refunds.js";
@@ -48,6 +48,19 @@ adminRouter.get("/events", async (_req, res) => {
     id: r.id, slug: r.slug, title: r.title, status: r.status, startsAt: r.starts_at, city: r.city, coverUrl: r.cover_url,
     visibility: r.visibility, organizer: { name: r.organizer_name, email: r.organizer_email }, sold: Number(r.sold), revenue: Number(r.revenue),
   })));
+});
+
+/**
+ * Excluir festa (admin, de qualquer organizador). Igual ao "Remover evento" do organizador: sem vendas,
+ * apaga de vez; com vendas, cancela, estorna todos os compradores e os ingressos deixam de valer.
+ */
+adminRouter.post("/events/:id/remove", async (req, res) => {
+  const id = String(req.params.id);
+  const ev = await one<{ title: string }>("SELECT title FROM events WHERE id = ?", id);
+  if (!ev) throw notFound("Evento não encontrado.");
+  const r = await removeEvent(id);
+  console.warn(`Admin ${user(req).id} excluiu o evento "${ev.title}" (${id}): ${r.deleted ? "apagado" : `cancelado, ${r.refunded} estorno(s), ${r.refundFailed} falha(s)`}.`);
+  res.json(r);
 });
 
 /** Apaga de vez um evento cancelado que não teve pagamento (some do site e do painel). */

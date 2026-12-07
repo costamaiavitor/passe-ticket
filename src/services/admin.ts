@@ -27,7 +27,10 @@ export interface AdminEvent {
   organizer: { name: string; email: string }; sold: number; revenue: number;
 }
 /** Apaga de vez um evento cancelado sem pagamento. */
-export const purgeEvent = (id: string) => http<{ ok: true }>(`/admin/events/${encodeURIComponent(id)}`, { method: "DELETE" });
+/** Excluir festa: sem vendas apaga; com vendas cancela e estorna os compradores. */
+export const adminRemoveEvent = (id: string) =>
+  http<{ deleted: boolean; refunded: number; refundFailed: number; errors: string[] }>(`/admin/events/${encodeURIComponent(id)}/remove`, { method: "POST" });
+export const purgeEvent =(id: string) => http<{ ok: true }>(`/admin/events/${encodeURIComponent(id)}`, { method: "DELETE" });
 
 /** Situação da conta Mercado Pago de cada organizador (split só vale para quem está conectado). */
 export interface MpAccountRow {
