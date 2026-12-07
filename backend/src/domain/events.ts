@@ -50,14 +50,19 @@ export function categoryOf(b: Pick<BatchRow, "ticket_type" | "name">) {
 export function batchStatuses(batches: BatchRow[], at = new Date().toISOString(), mode: LotMode = "per_type") {
   const result = new Map<string, PublicBatchStatus>();
   if (mode === "together") {
-    const { groups, round, base } = lotRounds(batches, at);
+    const { groups, round, base, pool } = lotRounds(batches, at);
+    const cur = pool(round);
     for (const g of groups) {
-      // Tipo com menos lotes que os outros: o último lote dele segue valendo nas rodadas seguintes.
-      const cur = Math.min(round, g.length - 1);
+      // Tipo de lote único (ex.: VIP) fica de fora da virada. Tipo com menos lotes que os outros:
+      // o último lote dele segue valendo nas rodadas seguintes.
+      if (g.length < 2) { result.set(g[0]!.id, base.get(g[0]!.id)!); continue; }
+      const r = Math.min(round, g.length - 1);
       g.forEach((b, i) => {
         const st = base.get(b.id)!;
-        result.set(b.id, i < cur ? (st === "soldout" ? "soldout" : "closed")
-          : i > cur && (st === "active" || st === "paused") ? "upcoming" : st);
+        result.set(b.id, i < r ? (st === "soldout" ? "soldout" : "closed")
+          : i > r && (st === "active" || st === "paused") ? "upcoming"
+          // Limite do lote (somando os tipos) atingido no último lote: esgotado para todos.
+          : cur.ids.has(b.id) && cur.left <= 0 ? "soldout" : st);
       });
     }
     return result;
@@ -75,27 +80,52 @@ export function batchStatuses(batches: BatchRow[], at = new Date().toISOString()
 
 /**
  * Modo "todos juntos": os lotes de cada tipo, em ordem, formam rodadas (1º lote de todos os tipos, 2º lote…).
- * A rodada vira para todo mundo assim que um lote dela esgota ou encerra (por data ou virada manual).
- * O último lote de um tipo não puxa a virada dos outros (ex.: VIP de lote único esgotado não vira a Pista).
+ * Cada rodada tem UM limite somando todos os tipos (o maior "total" entre os lotes dela; a tela grava o mesmo
+ * número em todos). Ex.: 1º lote com 50 → vendeu 25 Masculino + 25 Feminino, todos viram para o 2º lote.
+ * A rodada também vira quando um lote dela encerra (por data ou virada manual).
+ * Tipos de lote único (ex.: VIP) ficam de fora: não contam no limite nem puxam a virada.
  */
 export function lotRounds(batches: BatchRow[], at = new Date().toISOString()) {
   const byType = new Map<string, BatchRow[]>();
   for (const b of [...batches].sort((x, y) => x.position - y.position || x.price - y.price))
     byType.set(categoryOf(b), [...(byType.get(categoryOf(b)) ?? []), b]);
   const groups = [...byType.values()];
+  const multi = groups.filter((g) => g.length > 1);
   const base = new Map(batches.map((b) => [b.id, batchStatus(b, at)]));
-  const done = (b: BatchRow) => ["soldout", "closed"].includes(base.get(b.id)!);
-  const last = Math.max(0, ...groups.map((g) => g.length - 1));
+  /** Lotes da rodada r, limite somado, quanto já foi (vendido + reservado) e quanto sobra. */
+  const pool = (r: number) => {
+    const lots = multi.filter((g) => r < g.length).map((g) => g[r]!);
+    const limit = Math.max(0, ...lots.map((b) => b.total));
+    const used = lots.reduce((s, b) => s + b.sold + b.reserved, 0);
+    return { lots, ids: new Set(lots.map((b) => b.id)), limit, used, left: Math.max(0, limit - used) };
+  };
+  const last = Math.max(0, ...multi.map((g) => g.length - 1));
+  const done = (r: number) => {
+    const p = pool(r);
+    return p.left <= 0 || multi.some((g) => r < g.length - 1 && ["soldout", "closed"].includes(base.get(g[r]!.id)!));
+  };
   let round = 0;
-  while (round < last && groups.some((g) => round < g.length - 1 && done(g[round]!))) round++;
-  return { groups, round, last, base };
+  while (round < last && done(round)) round++;
+  return { groups, multi, round, last, base, pool };
 }
 
-export function toBatch(b: BatchRow, status: PublicBatchStatus = batchStatus(b)) {
+/** Quanto ainda dá para vender de cada lote, já contando o limite somado da rodada no modo "todos juntos". */
+export function lotsLeft(batches: BatchRow[], mode: LotMode = "per_type", at = new Date().toISOString()) {
+  const left = new Map(batches.map((b) => [b.id, Math.max(0, b.total - b.sold - b.reserved)]));
+  if (mode === "together") {
+    const { pool, round } = lotRounds(batches, at);
+    const p = pool(round);
+    for (const b of p.lots) left.set(b.id, Math.min(left.get(b.id)!, p.left));
+  }
+  return left;
+}
+
+export function toBatch(b: BatchRow, status: PublicBatchStatus = batchStatus(b), left?: number) {
   return {
     id: b.id, name: b.name, price: b.price, total: b.total, ticketType: b.ticket_type, category: categoryOf(b),
-    // "sold" público inclui reservas em andamento: é o que não está mais disponível.
-    sold: b.sold + b.reserved,
+    // "sold" público inclui reservas em andamento: é o que não está mais disponível
+    // (no modo "todos juntos", o que sobra é o do limite somado da rodada).
+    sold: left === undefined ? b.sold + b.reserved : b.total - left,
     salesStart: b.sales_start, salesEnd: b.sales_end, status,
   };
 }
@@ -135,8 +165,8 @@ export async function switchBatch(eventId: string, category: string, direction: 
 /** Virada manual no modo "todos juntos": encerra o lote atual de todos os tipos e abre o seguinte de cada um (ou desfaz). */
 async function switchRound(batches: BatchRow[], direction: "next" | "back", startsAt: string) {
   const at = new Date().toISOString();
-  const { groups, round, last, base } = lotRounds(batches, at);
-  if (!groups.length) throw notFound("Este evento ainda não tem lotes.");
+  const { multi: groups, round, last, pool } = lotRounds(batches, at);
+  if (!groups.length) throw notFound("Este evento não tem tipo de ingresso com mais de um lote para virar.");
   const names = (bs: BatchRow[]) => bs.map((b) => b.name).join(", ");
   if (direction === "next") {
     if (round >= last) throw conflict("LAST_BATCH", "Este já é o último lote. Crie novos lotes para virar.");
@@ -149,8 +179,8 @@ async function switchRound(batches: BatchRow[], direction: "next" | "back", star
   }
   if (round === 0) throw conflict("NO_PREVIOUS_BATCH", "Não há lote anterior para reabrir.");
   const prev = groups.filter((g) => round - 1 < g.length - 1).map((g) => g[round - 1]!);
-  if (prev.some((b) => base.get(b.id) === "soldout"))
-    throw conflict("PREVIOUS_SOLD_OUT", "Um dos lotes anteriores esgotou, então não dá para voltar a rodada.");
+  if (pool(round - 1).left <= 0)
+    throw conflict("PREVIOUS_SOLD_OUT", "O lote anterior esgotou, então não dá para voltar.");
   for (const b of prev) await run(
     "UPDATE batches SET status = 'active', sales_end = CASE WHEN sales_end < ? THEN ? ELSE sales_end END WHERE id = ?", at, startsAt, b.id);
   return { reopened: names(prev) };
@@ -162,8 +192,12 @@ export const batchesOf = (eventId: string) =>
 function summary(e: EventRow, batches: BatchRow[]) {
   const statuses = batchStatuses(batches, undefined, e.lot_mode);
   const open = batches.filter((b) => statuses.get(b.id) === "active");
-  const left = open.reduce((s, b) => s + b.total - b.sold - b.reserved, 0);
-  const cap = open.reduce((s, b) => s + b.total, 0);
+  // Modo "todos juntos": os lotes da rodada dividem um limite só, que conta uma vez.
+  const cur = e.lot_mode === "together" ? (() => { const r = lotRounds(batches); return r.pool(r.round); })() : null;
+  const solo = open.filter((b) => !cur?.ids.has(b.id));
+  const shared = cur && open.some((b) => cur.ids.has(b.id));
+  const left = solo.reduce((s, b) => s + b.total - b.sold - b.reserved, 0) + (shared ? cur.left : 0);
+  const cap = solo.reduce((s, b) => s + b.total, 0) + (shared ? cur.limit : 0);
   const availability = left <= 0 ? "soldout" : left / cap <= 0.15 ? "few_left" : "available";
   const prices = (open.length ? open : batches).map((b) => b.price);
   return {
@@ -206,7 +240,11 @@ export async function toEventDetail(e: EventRow) {
     // Só avisa que existe senha; a senha em si nunca sai para o público.
     requiresAccessCode: !!e.access_code,
     lotMode: e.lot_mode ?? "per_type",
-    batches: (() => { const st = batchStatuses(batches, undefined, e.lot_mode);return batches.map((b) => toBatch(b, st.get(b.id))); })(),
+    batches: (() => {
+      const st = batchStatuses(batches, undefined, e.lot_mode);
+      const left = e.lot_mode === "together" ? lotsLeft(batches, "together") : null;
+      return batches.map((b) => toBatch(b, st.get(b.id), left?.get(b.id)));
+    })(),
   };
 }
 

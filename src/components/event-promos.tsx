@@ -39,7 +39,7 @@ export function LotModeField({ value, onChange }: { value: LotMode; onChange: (v
         {opt("per_type", <Shuffle className="size-4" />, "Cada tipo vira sozinho",
           "Ex.: o 2º lote Masculino abre quando o 1º Masculino esgotar. O Feminino segue no lote dele.")}
         {opt("together", <Layers className="size-4" />, "Todos os tipos viram juntos",
-          "Quando um tipo esgota (ou você vira), todos passam para o próximo lote ao mesmo tempo.")}
+          "Cada lote tem um limite somando todos os tipos. Ex.: 1º lote de 50 → vendeu 25 Masc + 25 Fem, todos viram para o 2º.")}
       </div>
     </div>
   );

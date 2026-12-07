@@ -16,6 +16,7 @@ import { addBatch, deleteBatch, eventPanelQuery, updateBatch, updateEvent, type 
 import { brl, categoryLabel, platformFee } from "@/utils/format";
 import { cn } from "@/lib/utils";
 import type { EventCategory, EventPanel, LotMode } from "@/types";
+import { isPooled, lotNumber, setLotTotal, syncLotTotals } from "@/lib/lot-pool";
 
 export const Route = createFileRoute("/organizador/editar/$id")({
   head: () => ({ meta: [{ title: "Editar evento — BooTickets" }, { name: "robots", content: "noindex" }] }),
@@ -98,6 +99,14 @@ function EditEvent({ ev }: { ev: EventPanel }) {
   const startsAt = fromLocalParts(date, time);
   const setLot = (key: number, patch: Partial<LotForm>) => setLots((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const visible = lots.filter((l) => !l.removed);
+  /** Aplica uma mudança só nos lotes visíveis (os excluídos ficam como estão). */
+  const onVisible = (f: (vis: LotForm[]) => LotForm[]) => setLots((ls) => {
+    const out = new Map(f(ls.filter((l) => !l.removed)).map((l) => [l.key, l]));
+    return ls.map((l) => out.get(l.key) ?? l);
+  });
+  // No modo "juntos", o limite de cada rodada fica igual em todos os tipos (o maior preenchido).
+  const syncedTotal = new Map(syncLotTotals(visible, lotMode).map((l) => [l.key, l.total]));
+  const totalOf = (l: LotForm) => syncedTotal.get(l.key) ?? l.total;
 
   const validate = (): string | null => {
     if (title.trim().length < 3) return "Dê um nome ao evento (pelo menos 3 letras).";
@@ -111,7 +120,14 @@ function EditEvent({ ev }: { ev: EventPanel }) {
       const label = l.id ? l.name : newLotName(lots, l) || "novo ingresso";
       if (!l.id && !l.type.trim()) return "Informe o tipo de cada ingresso novo (ex.: Pista, Camarote).";
       if (l.id && !l.type.trim()) return "O nome do ingresso não pode ficar vazio.";
-      const n = Number(l.total);
+      const n = Number(totalOf(l));
+      if (isPooled(visible, l, lotMode)) {
+        const k = lotNumber(visible, l);
+        const taken = visible.filter((x) => isPooled(visible, x, lotMode) && lotNumber(visible, x) === k).reduce((s, x) => s + x.taken, 0);
+        if (!Number.isInteger(n) || n < 1) return `Informe o limite do ${k}º lote (somando todos os tipos).`;
+        if (n < taken) return `O ${k}º lote já tem ${taken} ingresso(s) vendido(s) ou reservado(s) somando os tipos. O limite não pode ser menor que isso.`;
+        continue;
+      }
       if (!Number.isInteger(n) || n < 1) return `Informe quantos ingressos “${label}” terá.`;
       if (n < l.taken) return `“${label}” já tem ${l.taken} ingresso(s) vendido(s) ou reservado(s). A quantidade não pode ser menor que isso.`;
     }
@@ -149,7 +165,7 @@ function EditEvent({ ev }: { ev: EventPanel }) {
           d.name = renamedLot(l.name, type);
         }
         if (l.price !== orig.price) d.price = l.price;
-        if (Number(l.total) !== orig.total) d.total = Number(l.total);
+        if (Number(totalOf(l)) !== orig.total) d.total = Number(totalOf(l));
         const wantStatus = l.paused ? "paused" : "active";
         if ((orig.status === "active") !== !l.paused) d.status = wantStatus;
         if (startsAt !== ev.startsAt && orig.salesEnd === ev.startsAt) d.salesEnd = startsAt;
@@ -159,7 +175,7 @@ function EditEvent({ ev }: { ev: EventPanel }) {
       // 3) Lotes novos.
       const salesStart = new Date(Date.now() - 60_000).toISOString();
       for (const l of visible.filter((x) => !x.id))
-        await addBatch(ev.id, { name: newLotName(lots, l), ticketType: l.type.trim(), price: l.price, total: Number(l.total), salesStart, salesEnd: startsAt });
+        await addBatch(ev.id, { name: newLotName(lots, l), ticketType: l.type.trim(), price: l.price, total: Number(totalOf(l)), salesStart, salesEnd: startsAt });
       return saved;
     },
     onSuccess: (saved) => {
@@ -216,7 +232,7 @@ function EditEvent({ ev }: { ev: EventPanel }) {
 
         <Section n={3} title="Ingressos e preços" hint="Quem já comprou paga o preço antigo. O novo preço vale para as próximas compras.">
           <div className="space-y-3">
-            <LotModeField value={lotMode} onChange={setLotMode} />
+            <LotModeField value={lotMode} onChange={(v) => { setLotMode(v); onVisible((vis) => syncLotTotals(vis, v)); }} />
             {lots.map((l) => {
               if (l.removed) return null;
               const label = l.id ? l.name : newLotName(lots, l) || "Novo ingresso";
@@ -268,8 +284,8 @@ function EditEvent({ ev }: { ev: EventPanel }) {
                       <input inputMode="numeric" value={brl(l.price)} onChange={(e) => setLot(l.key, { price: centsFrom(e.target.value) })} className={inputCls} />
                     </label>
                     <label className="block space-y-1.5">
-                      <span className="text-xs text-muted-foreground">Quantidade{l.taken ? ` (mín. ${l.taken})` : ""}</span>
-                      <input inputMode="numeric" value={l.total} onChange={(e) => setLot(l.key, { total: e.target.value.replace(/\D/g, "").slice(0, 7) })} className={inputCls} />
+                      <span className="text-xs text-muted-foreground">{isPooled(visible, l, lotMode) ? `Limite do ${lotNumber(visible, l)}º lote (todos os tipos)` : `Quantidade${l.taken ? ` (mín. ${l.taken})` : ""}`}</span>
+                      <input inputMode="numeric" value={l.total} onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 7); onVisible((vis) => setLotTotal(vis, vis.find((x) => x.key === l.key)!, v, lotMode)); }} className={inputCls} />
                     </label>
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">

@@ -14,6 +14,7 @@ import { getSession, hasRole, setSession, useSession } from "@/services/session"
 import { brl, categoryLabel, platformFee } from "@/utils/format";
 import { cn } from "@/lib/utils";
 import type { EventCategory, LotMode, OrganizerEvent } from "@/types";
+import { isPooled, lotNumber, setLotTotal, syncLotTotals } from "@/lib/lot-pool";
 
 export const Route = createFileRoute("/organizador/novo")({
   head: () => ({ meta: [{ title: "Criar evento — BooTickets" }, { name: "robots", content: "noindex" }] }),
@@ -101,10 +102,13 @@ function CreateEvent() {
     if (venue.trim().length < 2) return "Informe o nome do local.";
     if (city.trim().length < 2) return "Informe a cidade.";
     if (!batches.length) return "Adicione pelo menos um tipo de ingresso.";
-    for (const b of batches) {
+    const synced = syncLotTotals(batches, lotMode);
+    for (const b of synced) {
       if (!b.type.trim()) return "Informe o tipo de cada ingresso (ex.: Pista, Camarote).";
       const n = Number(b.total);
-      if (!Number.isInteger(n) || n < 1) return `Informe quantos ingressos “${lotName(batches, b)}” terá.`;
+      if (!Number.isInteger(n) || n < 1) return isPooled(synced, b, lotMode)
+        ? `Informe o limite do ${lotNumber(synced, b)}º lote (somando todos os tipos).`
+        : `Informe quantos ingressos “${lotName(synced, b)}” terá.`;
     }
     if (accessCode.trim() === "" && accessCode !== "") return "Digite a palavra-senha ou desmarque a opção.";
     for (const c of courtesies)
@@ -128,8 +132,8 @@ function CreateEvent() {
       venue: venue.trim(), city: city.trim(), address: address.trim(), description: description.trim(),
       importantInfo, maxTicketsPerCpf: maxPerCpf, maxTransfers: 1,
       visibility, accessCode: accessCode.trim(), lotMode,
-      batches: batches.map((b) => ({
-        name: lotName(batches, b), ticketType: b.type.trim(), price: b.price, total: Number(b.total),
+      batches: syncLotTotals(batches, lotMode).map((b, _i, bs) => ({
+        name: lotName(bs, b), ticketType: b.type.trim(), price: b.price, total: Number(b.total),
         salesStart, salesEnd: new Date(startsAt).toISOString(),
       })),
       coupons,
@@ -179,7 +183,7 @@ function CreateEvent() {
 
           <Section n={3} title="Ingressos" hint="O 2º lote só abre quando o 1º esgotar. Escolha abaixo se cada tipo vira sozinho ou todos juntos.">
             <div className="space-y-3">
-              <LotModeField value={lotMode} onChange={setLotMode} />
+              <LotModeField value={lotMode} onChange={(v) => { setLotMode(v); setBatches((bs) => syncLotTotals(bs, v)); }} />
               {batches.map((b, i) => (
                 <div key={b.key} className="rounded-lg border bg-surface p-3">
                   <div className="flex items-center justify-between">
@@ -205,8 +209,8 @@ function CreateEvent() {
                       <input inputMode="numeric" value={brl(b.price)} onChange={(e) => updateBatch(b.key, { price: centsFrom(e.target.value) })} className={inputCls} />
                     </label>
                     <label className="block space-y-1.5">
-                      <span className="text-xs text-muted-foreground">Quantidade</span>
-                      <input inputMode="numeric" value={b.total} onChange={(e) => updateBatch(b.key, { total: e.target.value.replace(/\D/g, "").slice(0, 7) })} placeholder="Ex.: 200" className={inputCls} />
+                      <span className="text-xs text-muted-foreground">{isPooled(batches, b, lotMode) ? `Limite do ${lotNumber(batches, b)}º lote (todos os tipos)` : "Quantidade"}</span>
+                      <input inputMode="numeric" value={b.total} onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 7); setBatches((bs) => setLotTotal(bs, b, v, lotMode)); }} placeholder="Ex.: 200" className={inputCls} />
                     </label>
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">

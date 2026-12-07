@@ -49,8 +49,9 @@ async function event(title: string, lotMode?: "per_type" | "together") {
     title, category: "festas", startsAt: future(), venue: "Casa", city: "Fortaleza", maxTicketsPerCpf: 10,
     ...(lotMode ? { lotMode } : {}),
     batches: [
-      lot("Masculino — 1º lote", "Masculino", 5000, 2), lot("Masculino — 2º lote", "Masculino", 7000, 10),
-      lot("Feminino — 1º lote", "Feminino", 3000, 5), lot("Feminino — 2º lote", "Feminino", 4000, 10),
+      // No modo "todos juntos" a tela grava o mesmo limite em todos os lotes da rodada: 1º lote = 4 somando os tipos.
+      lot("Masculino — 1º lote", "Masculino", 5000, 4), lot("Masculino — 2º lote", "Masculino", 7000, 10),
+      lot("Feminino — 1º lote", "Feminino", 3000, 4), lot("Feminino — 2º lote", "Feminino", 4000, 10),
       lot("VIP", "VIP", 15000, 1),
     ],
   } });
@@ -77,7 +78,7 @@ describe("virada de lote", () => {
   it("padrão: cada tipo vira sozinho", async () => {
     const ev = await event("Festa Por Tipo");
     assert.equal(ev.lotMode, "per_type");
-    assert.equal((await buy(ev, "Masculino — 1º lote", 2)).status, 201);
+    assert.equal((await buy(ev, "Masculino — 1º lote", 4)).status, 201);
     const st = await statuses(ev.id);
     assert.equal(st["Masculino — 1º lote"], "soldout");
     assert.equal(st["Masculino — 2º lote"], "active");
@@ -85,17 +86,27 @@ describe("virada de lote", () => {
     assert.equal(st["Feminino — 2º lote"], "upcoming");
   });
 
-  it("todos juntos: um tipo esgotou, todos viram para o 2º lote (lote único segue)", async () => {
+  it("todos juntos: o limite do lote soma os tipos; bateu o limite, todos viram (lote único segue)", async () => {
     const ev = await event("Festa Juntos", "together");
     assert.equal(ev.lotMode, "together");
     let st = await statuses(ev.id);
     assert.deepEqual([st["Masculino — 1º lote"], st["Masculino — 2º lote"], st["Feminino — 1º lote"], st["Feminino — 2º lote"], st["VIP"]],
       ["active", "upcoming", "active", "upcoming", "active"]);
     assert.equal((await buy(ev, "Masculino — 1º lote", 2)).status, 201);
+    // 2 de 4 vendidos: ninguém virou ainda, e o que sobra (2) aparece para os dois tipos.
+    const mid = (await api(`/events/${ev.id}`)).body.batches;
+    const leftOf = (n: string) => { const b = mid.find((x: any) => x.name === n); return b.total - b.sold; };
+    assert.equal(leftOf("Masculino — 1º lote"), 2);
+    assert.equal(leftOf("Feminino — 1º lote"), 2);
+    assert.equal((await statuses(ev.id))["Feminino — 2º lote"], "upcoming");
+    // Pedir 3 femininos passa do limite somado.
+    const over = await buy(ev, "Feminino — 1º lote", 3, "bia");
+    assert.equal(over.status, 409);
+    assert.match(over.body.message ?? over.body.error?.message ?? JSON.stringify(over.body), /Só restam 2/);
+    assert.equal((await buy(ev, "Feminino — 1º lote", 2, "bia")).status, 201);
     st = await statuses(ev.id);
     assert.deepEqual([st["Masculino — 1º lote"], st["Masculino — 2º lote"], st["Feminino — 1º lote"], st["Feminino — 2º lote"], st["VIP"]],
-      ["soldout", "active", "closed", "active", "active"]);
-    // O 1º lote feminino virou junto: não vende mais, mesmo com ingressos sobrando.
+      ["closed", "active", "closed", "active", "active"]);
     assert.equal((await buy(ev, "Feminino — 1º lote", 1, "bia")).status, 409);
     assert.equal((await buy(ev, "Feminino — 2º lote", 1, "bia")).status, 201);
   });
@@ -126,12 +137,28 @@ describe("virada de lote", () => {
 
   it("dá para trocar o modo ao editar o evento", async () => {
     const ev = await event("Festa Troca");
-    assert.equal((await buy(ev, "Masculino — 1º lote", 2)).status, 201);
+    assert.equal((await buy(ev, "Masculino — 1º lote", 4)).status, 201);
     assert.equal((await statuses(ev.id))["Feminino — 1º lote"], "active");
     const r = await api(`/organizer/events/${ev.id}`, { method: "PATCH", token: T["org"], body: { lotMode: "together" } });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.lotMode, "together");
     assert.equal((await statuses(ev.id))["Feminino — 1º lote"], "closed");
     assert.equal((await api(`/organizer/events/${ev.id}`, { method: "PATCH", token: T["org"], body: { lotMode: "x" } })).status, 400);
+  });
+});
+
+describe("virada de lote: pedido que vira o lote", () => {
+  it("todos juntos: levar o que sobra do lote + do próximo no mesmo pedido", async () => {
+    const ev = await event("Festa Virada No Pedido", "together");
+    assert.equal((await buy(ev, "Masculino — 1º lote", 3)).status, 201);
+    // Sobra 1 no 1º lote (somando os tipos): só dá para pegar o 2º lote levando esse 1 junto.
+    const fem2 = { batchId: idOf(ev, "Feminino — 2º lote"), holders: [{ name: "Pessoa bia", cpf: C["bia"]! }] };
+    assert.equal((await api("/orders", { token: T["bia"], body: { eventId: ev.id, items: [fem2] } })).status, 409);
+    const ok = await api("/orders", { token: T["bia"], body: { eventId: ev.id, items: [
+      { batchId: idOf(ev, "Feminino — 1º lote"), holders: [{ name: "Pessoa bia", cpf: C["bia"]! }] }, fem2] } });
+    assert.equal(ok.status, 201, JSON.stringify(ok.body));
+    const st = await statuses(ev.id);
+    assert.equal(st["Masculino — 2º lote"], "active");
+    assert.equal(st["Masculino — 1º lote"], "closed");
   });
 });
