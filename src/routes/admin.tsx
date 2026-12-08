@@ -8,9 +8,11 @@ import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { RequireAuth } from "@/components/require-auth";
 import { Button } from "@/components/ui/button";
 import { adminRemoveEvent, allEventsQuery, approveEvent, mpAccountsQuery, testMpAccount, purgeEvent, markRefundedOutside, payoutsQuery, registerPayout, rejectEvent, reviewEventsQuery,
+  withdrawalsQuery, addWithdrawal, deleteWithdrawal,
   refundsQuery, retryRefund, markRefundManual } from "@/services/admin";
 import { brl, fmtDate, fmtTime } from "@/utils/format";
 import { cn } from "@/lib/utils";
+import { centsFrom, inputCls } from "@/components/event-form";
 import type { DoneRefund, PayoutRow, PendingRefund, RefundKind, ReviewEvent } from "@/types";
 
 export const Route = createFileRoute("/admin")({
@@ -343,6 +345,7 @@ function DoneRefundRow({ r }: { r: DoneRefund }) {
 
 function Payouts() {
   const { data, isLoading, error } = useQuery(payoutsQuery());
+  const out = useQuery(withdrawalsQuery());
   if (isLoading) return <Loading />;
   if (error) return <p className="text-sm text-destructive">{error.message}</p>;
   if (!data?.length) return <p className="rounded-xl border p-8 text-center text-sm text-muted-foreground">Nenhuma venda paga ainda.</p>;
@@ -356,22 +359,71 @@ function Payouts() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Total a repassar</p><p className="mt-1 text-2xl font-semibold text-primary">{brl(total)}</p></div>
         <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Taxas cobradas dos compradores</p><p className="mt-1 text-2xl font-semibold">{brl(fees)}</p></div>
-        <div className="rounded-xl border bg-card p-4">
-          <p className="text-xs text-muted-foreground">Fica com o BooTickets (já sem a tarifa do Mercado Pago)</p>
-          <p className="mt-1 text-2xl font-semibold">{brl(feesNet)}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Tarifa do Mercado Pago: {brl(fees - feesNet)} (estimada)</p>
-        </div>
+        {(() => {
+          // O que está na conta do Mercado Pago agora: o que o BooTickets ganhou (já sem a tarifa do MP),
+          // menos o que já saiu da conta, mais o dinheiro dos organizadores que ainda não foi repassado.
+          const taken = (out.data ?? []).reduce((s, w) => s + w.amount, 0);
+          const inAccount = feesNet - taken + total;
+          return (
+            <div className="rounded-xl border bg-card p-4">
+              <p className="text-xs text-muted-foreground">Na conta do Mercado Pago</p>
+              <p className="mt-1 text-2xl font-semibold">{brl(inAccount)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Disponível {brl(inAccount - toRelease)} · a liberar {brl(toRelease)}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Ganhou {brl(feesNet)}{taken ? ` · já saiu ${brl(taken)}` : ""}{total ? ` · ${brl(total)} é dos organizadores` : ""} · tarifa do MP {brl(fees - feesNet)} (estimada)
+              </p>
+            </div>
+          );
+        })()}
         <div className="rounded-xl border bg-card p-4">
           <p className="text-xs text-muted-foreground">Ainda a liberar no Mercado Pago</p>
           <p className="mt-1 text-2xl font-semibold">{brl(toRelease)}</p>
           <p className="mt-1 text-xs text-muted-foreground">{toRelease > 0 && releaseUntil ? `Taxa das vendas divididas; cai até ${fmtDate(releaseUntil)}.` : "Nada preso: tudo já foi liberado."}</p>
         </div>
       </div>
+      <Withdrawals />
       <p className="mt-3 text-xs text-muted-foreground">
         Como funciona: faça o Pix para o organizador pelo app do banco e depois registre aqui. O organizador recebe um e-mail e vê o valor em “Já recebido”.
       </p>
       <div className="mt-5 space-y-3">{data.map((r) => <PayoutCard key={r.eventId} row={r} />)}</div>
     </>
+  );
+}
+
+/** Dinheiro do BooTickets que saiu da conta do Mercado Pago (saque, Pix para fora): sai do "Na conta". */
+function Withdrawals() {
+  const qc = useQueryClient();
+  const { data = [] } = useQuery(withdrawalsQuery());
+  const [amount, setAmount] = useState(0);
+  const [note, setNote] = useState("");
+  const done = () => void qc.invalidateQueries({ queryKey: ["admin-withdrawals"] });
+  const add = useMutation({
+    mutationFn: () => addWithdrawal({ amount, note }),
+    onSuccess: () => { done(); setAmount(0); setNote(""); toast.success("Saída registrada."); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível registrar."),
+  });
+  const del = useMutation({ mutationFn: deleteWithdrawal, onSuccess: () => { done(); toast.success("Saída apagada."); } });
+  return (
+    <div className="mt-3 rounded-xl border bg-card p-4">
+      <p className="text-sm font-medium">Saídas da conta</p>
+      <p className="text-xs text-muted-foreground">Tirou dinheiro do BooTickets da conta (saque, Pix para fora)? Registre aqui para o “Na conta” bater com o app do Mercado Pago.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <input inputMode="numeric" value={brl(amount)} onChange={(e) => setAmount(centsFrom(e.target.value))} aria-label="Valor da saída" className={cn(inputCls, "w-36")} />
+        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="O que foi (opcional)" className={cn(inputCls, "min-w-40 flex-1")} />
+        <Button size="sm" className="h-10" disabled={amount < 1 || add.isPending} onClick={() => add.mutate()}>{add.isPending ? "Salvando…" : "Registrar saída"}</Button>
+      </div>
+      {data.length > 0 && (
+        <ul className="mt-3 divide-y text-sm">
+          {data.map((w) => (
+            <li key={w.id} className="flex items-center justify-between gap-2 py-2">
+              <span className="min-w-0 truncate">{brl(w.amount)} <span className="text-muted-foreground">· {fmtDate(w.createdAt)}{w.note ? ` · ${w.note}` : ""}</span></span>
+              <Button size="sm" variant="ghost" aria-label="Apagar saída" disabled={del.isPending}
+                onClick={() => { if (window.confirm(`Apagar a saída de ${brl(w.amount)}?`)) del.mutate(w.id); }}><Trash2 /></Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

@@ -51,6 +51,13 @@ export const mpAccountsQuery = () => queryOptions({ queryKey: ["admin-mp"], quer
 
 export const allEventsQuery = () => queryOptions({ queryKey: ["admin-events"], queryFn: () => http<AdminEvent[]>("/admin/events") });
 
+export interface Withdrawal { id: string; amount: number; note: string; createdAt: string }
+/** Dinheiro do BooTickets que saiu da conta do Mercado Pago (saque, Pix para fora). */
+export const withdrawalsQuery = () => queryOptions({ queryKey: ["admin-withdrawals"], queryFn: () => http<Withdrawal[]>("/admin/withdrawals") });
+export const addWithdrawal = (d: { amount: number; note: string }) =>
+  http<{ id: string }>("/admin/withdrawals", { method: "POST", body: JSON.stringify(d) });
+export const deleteWithdrawal = (id: string) => http<{ ok: true }>(`/admin/withdrawals/${encodeURIComponent(id)}`, { method: "DELETE" });
+
 export const payoutsQuery = () => queryOptions({ queryKey: ["admin-payouts"], queryFn: () => http<PayoutRow[]>("/admin/payouts") });
 
 export const registerPayout = (d: { eventId: string; amount: number; note: string }) =>

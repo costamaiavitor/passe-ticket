@@ -220,6 +220,26 @@ adminRouter.post("/refunds/manual", async (req, res) => {
 });
 
 /** Registra um repasse feito (o Pix em si é feito por você no app do banco). */
+/** Saídas da conta do BooTickets no Mercado Pago: o painel mostra o que ganhou menos o que já saiu. */
+adminRouter.get("/withdrawals", async (_req, res) => {
+  const rows = await all<{ id: string; amount: number; note: string; created_at: string }>(
+    "SELECT id, amount, note, created_at FROM platform_withdrawals ORDER BY created_at DESC");
+  res.json(rows.map((r) => ({ id: r.id, amount: r.amount, note: r.note, createdAt: r.created_at })));
+});
+
+adminRouter.post("/withdrawals", async (req, res) => {
+  const d = parse(z.object({ amount: z.number().int().min(1).max(100_000_000), note: z.string().trim().max(200).default("") }), req.body);
+  const id = randomUUID();
+  await run("INSERT INTO platform_withdrawals (id, amount, note, created_at, created_by) VALUES (?,?,?,?,?)", id, d.amount, d.note, now(), user(req).id);
+  console.warn(`Saída da conta registrada por ${user(req).id}: ${d.amount} (${d.note})`);
+  res.status(201).json({ id });
+});
+
+adminRouter.delete("/withdrawals/:id", async (req, res) => {
+  await run("DELETE FROM platform_withdrawals WHERE id = ?", String(req.params.id));
+  res.json({ ok: true });
+});
+
 adminRouter.post("/payouts", async (req, res) => {
   const d = parse(z.object({ eventId: z.string().min(1), amount: z.number().int().min(1), note: z.string().trim().max(300).default("") }), req.body);
   // Trava o evento: dois cliques seguidos não registram mais do que o saldo.

@@ -185,6 +185,15 @@ CREATE TABLE IF NOT EXISTS organizer_payouts (
 );
 CREATE INDEX IF NOT EXISTS organizer_payouts_event ON organizer_payouts(event_id);
 
+-- Dinheiro do BooTickets que saiu da conta do Mercado Pago (saque, Pix para fora…), registrado pelo admin.
+CREATE TABLE IF NOT EXISTS platform_withdrawals (
+  id TEXT PRIMARY KEY,
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  note TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  created_by TEXT NOT NULL REFERENCES users(id)
+);
+
 -- Transferências de ingresso aguardando o aceite de quem recebe (identificado pelo CPF).
 CREATE TABLE IF NOT EXISTS ticket_transfers (
   id TEXT PRIMARY KEY,
