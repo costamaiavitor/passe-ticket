@@ -360,7 +360,8 @@ function Payouts() {
         <div className="rounded-xl border bg-card p-4"><p className="text-xs text-muted-foreground">Taxas cobradas dos compradores</p><p className="mt-1 text-2xl font-semibold">{brl(fees)}</p></div>
         {(() => {
           // O que está na conta do Mercado Pago agora: o que o BooTickets ganhou (já sem a tarifa do MP),
-          // menos o que já saiu da conta, mais o dinheiro dos organizadores que ainda não foi repassado.
+          // menos os ajustes registrados (diferença para o extrato, contada como tarifa do MP),
+          // mais o dinheiro dos organizadores que ainda não foi repassado.
           const taken = (out.data ?? []).reduce((s, w) => s + w.amount, 0);
           const inAccount = feesNet - taken + total;
           return (
@@ -369,7 +370,7 @@ function Payouts() {
               <p className="mt-1 text-2xl font-semibold">{brl(inAccount)}</p>
               <p className="mt-1 text-xs text-muted-foreground">Disponível {brl(inAccount - toRelease)} · a liberar {brl(toRelease)}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                {total ? `${brl(total)} é dos organizadores · ` : ""}Tarifa do MP {brl(fees - feesNet)} (estimada)
+                {total ? `${brl(total)} é dos organizadores · ` : ""}Tarifa do Mercado Pago {brl(fees - feesNet + taken)}
               </p>
             </div>
           );
