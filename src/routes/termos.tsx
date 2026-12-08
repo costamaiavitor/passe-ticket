@@ -49,7 +49,7 @@ function Terms() {
 
       <LegalSection n={4} title="Preço, taxa de serviço e pagamento">
         <ul>
-          <li>O <strong>preço do ingresso</strong> é definido pelo organizador. Sobre ele, o BooTickets cobra uma <strong>taxa de serviço de 11%</strong>, que remunera a intermediação, a emissão do ingresso, o sistema antifraude, a conferência na entrada e o atendimento. O preço, a taxa e o total aparecem separados <strong>antes</strong> do pagamento.</li>
+          <li>O <strong>preço do ingresso</strong> é definido pelo organizador. Sobre ele, o BooTickets cobra uma <strong>taxa de serviço de 8%</strong>, que remunera a intermediação, a emissão do ingresso, o sistema antifraude, a conferência na entrada e o atendimento. O preço, a taxa e o total aparecem separados <strong>antes</strong> do pagamento.</li>
           <li>O pagamento é feito pelo Mercado Pago (Pix ou cartão). Os dados do cartão são digitados no ambiente do Mercado Pago e não passam pelo BooTickets. No cartão, os juros do parcelamento são do Mercado Pago e aparecem antes da confirmação.</li>
           <li>Ao iniciar a compra, os ingressos ficam reservados pelo tempo mostrado na tela. Sem pagamento nesse prazo, o pedido é cancelado e os ingressos voltam à venda.</li>
           <li>O ingresso só é emitido depois que o Mercado Pago confirma o pagamento. Pagamentos em análise antifraude podem levar mais tempo ou ser recusados pelo Mercado Pago.</li>

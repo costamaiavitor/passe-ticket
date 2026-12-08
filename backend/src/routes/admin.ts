@@ -150,7 +150,7 @@ export function feeNet(orders: FeeOrderRow[], at = Date.now()) {
 
 /**
  * Quanto cada organizador tem a receber, por evento. O organizador recebe o valor cheio dos ingressos
- * (subtotal dos pedidos pagos); a taxa de 11% fica com o BooTickets e cobre as tarifas do Mercado Pago.
+ * (subtotal dos pedidos pagos); a taxa (hoje 8%) fica com o BooTickets e cobre as tarifas do Mercado Pago.
  */
 adminRouter.get("/payouts", async (_req, res) => {
   const rows = await all<PayoutRow>(

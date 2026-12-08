@@ -3,7 +3,7 @@ import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { Reveal, Rise, RiseWords } from "@/components/motion";
 
 export const CONTACT_EMAIL = "booticketss@gmail.com";
-export const LEGAL_UPDATED_AT = "25 de novembro de 2026";
+export const LEGAL_UPDATED_AT = "8 de dezembro de 2026";
 
 export { LEGAL_ENTITY, legalEntityLine } from "@/lib/legal";
 

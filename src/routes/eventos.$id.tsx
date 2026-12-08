@@ -287,7 +287,7 @@ function EventPage() {
                     <dd>− {brl(discount)}</dd>
                   </div>
                 )}
-                <Row k="Taxa da plataforma (11%)" v={brl(fee)} />
+                <Row k="Taxa da plataforma (8%)" v={brl(fee)} />
                 <div className="flex justify-between pt-1 font-medium"><dt>Total</dt><dd key={subtotal - discount + fee} className="m-pop">{brl(subtotal - discount + fee)}</dd></div>
               </dl>
               {!coupon && step === "select" && unlocked && (

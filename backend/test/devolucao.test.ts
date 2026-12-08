@@ -86,7 +86,7 @@ describe("Devolução e aceite dos Termos", () => {
     const o = await buy(T["ana"]!, ev, C["ana"]!);
     assert.equal(o.status, 201);
     const row = (await orderRow(o.body.id))!;
-    assert.equal(row.terms_version, "2026-11-25");
+    assert.equal(row.terms_version, "2026-12-08");
     assert.ok(row.terms_accepted_at);
     assert.ok(row.terms_ip, "IP do aceite");
     assert.ok(row.terms_user_agent !== null);
@@ -174,7 +174,7 @@ describe("Devolução e aceite dos Termos", () => {
     const p2 = d.pending.find((x: any) => x.orderId === o2.id);
     assert.equal(p1.kind, "buyer");
     assert.match(p1.error, /insufficient balance/);
-    assert.equal(p1.amount, 11100);
+    assert.equal(p1.amount, 10800);
     assert.equal(p2.kind, "late_payment");
     assert.ok(d.window.orders >= 1, "compras ainda no prazo de devolução");
     // tentar de novo com o Mercado Pago ainda recusando: continua pendente

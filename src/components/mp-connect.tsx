@@ -39,7 +39,7 @@ export function MercadoPagoCard() {
             <div>
               <p className="text-sm font-medium">{data.problem ? "Conta conectada, mas as vendas ainda não caem nela" : "Recebendo direto no Mercado Pago"}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Cada venda cai na sua conta na hora do pagamento. A taxa de serviço (11%, paga pelo comprador) vai para o BooTickets, que também paga a tarifa do Mercado Pago: você recebe o valor cheio dos ingressos.
+                Cada venda cai na sua conta na hora do pagamento. A taxa de serviço (8%, paga pelo comprador) vai para o BooTickets, que também paga a tarifa do Mercado Pago: você recebe o valor cheio dos ingressos.
               </p>
               {data.problem && <p className="mt-2 flex items-center gap-1.5 text-xs text-warning"><AlertTriangle className="size-3.5" />{data.problem}</p>}
             </div>

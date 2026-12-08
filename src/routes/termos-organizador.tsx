@@ -66,7 +66,7 @@ function OrganizerTerms() {
 
       <LegalSection n={6} title="Preços, taxa e recebimento">
         <ul>
-          <li>O Organizador define o preço de cada ingresso. O comprador paga, além do preço, a taxa de serviço do BooTickets (hoje 11%), que fica com o BooTickets. Dela saem as tarifas do Mercado Pago sobre a venda.</li>
+          <li>O Organizador define o preço de cada ingresso. O comprador paga, além do preço, a taxa de serviço do BooTickets (hoje 8%), que fica com o BooTickets. Dela saem as tarifas do Mercado Pago sobre a venda.</li>
           <li><strong>Com a conta Mercado Pago conectada</strong>, o valor dos ingressos cai direto na conta do Organizador no momento do pagamento, e a taxa vai para o BooTickets (divisão automática do Mercado Pago). Os prazos de liberação do dinheiro são os do Mercado Pago.</li>
           <li><strong>Sem a conta conectada</strong>, o valor dos ingressos é recebido pelo BooTickets e repassado ao Organizador pela chave Pix cadastrada, <strong>depois da realização do evento</strong>, descontados reembolsos, contestações e valores devidos ao BooTickets.</li>
           <li>O Organizador mantém os dados de recebimento corretos e em seu nome (ou da sua empresa). Repasses feitos para os dados informados por ele são considerados quitados.</li>
