@@ -53,3 +53,12 @@ describe("saídas da conta", () => {
     assert.ok(!(await api("/admin/withdrawals", { token: T["adm"] })).body.some((w: any) => w.id === r.body.id));
   });
 });
+
+describe("admin: configuração em uso", () => {
+  it("mostra a taxa em uso só para admin", async () => {
+    const r = await api("/admin/config", { token: T["adm"] });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.feeRate, 0.08);
+    assert.equal((await api("/admin/config", { token: T["ana"] })).status, 403);
+  });
+});

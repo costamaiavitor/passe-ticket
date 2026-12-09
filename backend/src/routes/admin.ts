@@ -14,6 +14,12 @@ import { parse, requireRole, user } from "../lib/http.js";
 export const adminRouter = Router();
 adminRouter.use(requireRole("admin"));
 
+/** Configuração que o servidor está usando de verdade (taxa, versão dos Termos), para conferir depois de mudar. */
+adminRouter.get("/config", (_req, res) => {
+  res.json({ feeRate: config.feeRate, termsVersion: config.termsVersion, organizerTermsVersion: config.organizerTermsVersion,
+    mpPixFeeRate: config.mpPixFeeRate, mpCardFeeRate: config.mpCardFeeRate, paymentProvider: config.paymentProvider });
+});
+
 adminRouter.get("/users", async (req, res) => {
   const q = typeof req.query["q"] === "string" ? `%${req.query["q"]}%` : "%";
   const rows = await all<{ id: string; name: string; email: string; roles: string; created_at: string }>(
