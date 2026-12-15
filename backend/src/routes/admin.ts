@@ -16,7 +16,7 @@ adminRouter.use(requireRole("admin"));
 
 /** Configuração que o servidor está usando de verdade (taxa, versão dos Termos), para conferir depois de mudar. */
 adminRouter.get("/config", (_req, res) => {
-  res.json({ feeRate: config.feeRate, termsVersion: config.termsVersion, organizerTermsVersion: config.organizerTermsVersion,
+  res.json({ feeRate: config.feeRate, categoryFeeRate: config.categoryFeeRate, termsVersion: config.termsVersion, organizerTermsVersion: config.organizerTermsVersion,
     mpPixFeeRate: config.mpPixFeeRate, mpCardFeeRate: config.mpCardFeeRate, paymentProvider: config.paymentProvider });
 });
 
@@ -156,7 +156,7 @@ export function feeNet(orders: FeeOrderRow[], at = Date.now()) {
 
 /**
  * Quanto cada organizador tem a receber, por evento. O organizador recebe o valor cheio dos ingressos
- * (subtotal dos pedidos pagos); a taxa (hoje 8%) fica com o BooTickets e cobre as tarifas do Mercado Pago.
+ * (subtotal dos pedidos pagos); a taxa (8%, ou 5% em Resenhas) fica com o BooTickets e cobre as tarifas do Mercado Pago.
  */
 adminRouter.get("/payouts", async (_req, res) => {
   const rows = await all<PayoutRow>(

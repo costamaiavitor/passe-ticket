@@ -3,6 +3,7 @@
 import type { AuthUser, CheckinStats, Holder, Order, ScanResult, Ticket } from "@/types";
 import { ApiError } from "@/services/http";
 import { mockEvents } from "./events";
+import { platformFee } from "@/utils/format";
 
 interface MockTicket { id: string; orderId: string; eventId: string; batchId: string; holder: Holder; status: "pending" | "valid" | "used"; checkedInAt: string | null }
 interface State { user: AuthUser | null; orders: Order[]; tickets: MockTicket[]; log: CheckinStats["recent"] }
@@ -33,7 +34,7 @@ export function mockCreateOrder(input: { eventId: string; batchId: string; holde
   const b = ev?.batches.find((x) => x.id === input.batchId);
   if (!ev || !b) throw new ApiError(404, "NOT_FOUND", "Lote não encontrado.");
   const subtotal = b.price * input.holders.length;
-  const fee = Math.round(subtotal * 0.08);
+  const fee = platformFee(subtotal, ev.category);
   const o: Order = {
     id: uid(), status: "pending", eventId: ev.id, eventTitle: ev.title, eventSlug: ev.slug, eventStartsAt: ev.startsAt,
     batchId: b.id, batchName: b.name, quantity: input.holders.length, unitPrice: b.price, subtotal, fee, total: subtotal + fee,

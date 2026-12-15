@@ -13,7 +13,7 @@ export const eventsRouter = Router();
 const filters = z.object({
   q: z.string().optional(),
   city: z.string().optional(),
-  category: z.enum(["shows", "festas", "conferencias", "teatro", "esportes"]).optional(),
+  category: z.enum(["shows", "festas", "resenhas", "conferencias", "teatro", "esportes"]).optional(),
   date: z.string().optional(),
   maxPrice: z.coerce.number().optional(),
   onlyAvailable: z.enum(["true", "false"]).optional(),

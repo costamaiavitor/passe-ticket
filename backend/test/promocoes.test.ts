@@ -266,3 +266,27 @@ describe("Privado, senha, cupons e cortesias", () => {
     assert.equal(bad.status, 400);
   });
 });
+
+describe("categoria Resenhas: taxa de 5%", () => {
+  it("resenha cobra 5%, as outras 8%, e trocar a categoria na edição troca a taxa", async () => {
+    const r = await event("Resenha do Teste", { category: "resenhas" });
+    assert.equal(r.category, "resenhas");
+    const a = await buy(T["ana"]!, r, C["ana"]!);
+    assert.equal(a.status, 201, JSON.stringify(a.body));
+    assert.equal(a.body.fee, 500);
+    assert.equal(a.body.total, 10500);
+    assert.ok((await api("/events?category=resenhas")).body.some((e: any) => e.id === r.id));
+
+    for (const category of ["festas", "shows", "conferencias", "teatro", "esportes"]) {
+      const ev = await event(`Evento ${category}`, { category });
+      assert.equal((await buy(T["ana"]!, ev, C["ana"]!)).body.fee, 800, category);
+    }
+
+    // editou para festa: compras novas pagam 8%; a compra antiga não muda
+    assert.equal((await api(`/organizer/events/${r.id}`, { method: "PATCH", token: T["org"], body: { category: "festas" } })).status, 200);
+    assert.equal((await buy(T["bia"]!, r, C["bia"]!)).body.fee, 800);
+    assert.equal((await api(`/orders/${a.body.id}`, { token: T["ana"] })).body.fee, 500);
+    // e de volta para resenha
+    assert.equal((await api(`/organizer/events/${r.id}`, { method: "PATCH", token: T["org"], body: { category: "resenhas" } })).body.category, "resenhas");
+  });
+});

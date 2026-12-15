@@ -26,7 +26,8 @@ export interface OrderRow {
 
 interface OrderPaymentRow { id: string; order_id: string; method: string; status: string; status_detail: string }
 
-export const platformFee = (subtotal: number) => Math.round(subtotal * config.feeRate);
+/** Taxa do BooTickets conforme a categoria do evento: Resenhas 5%, as outras 8%. */
+export const platformFee = (subtotal: number, category: string) => Math.round(subtotal * (config.categoryFeeRate[category] ?? config.feeRate));
 
 /**
  * Quanto vai para a conta do BooTickets numa venda dividida (application_fee).
@@ -228,7 +229,7 @@ export async function createOrder(userId: string, input: {
     const id = randomUUID();
     const gross = priced.reduce((s, l) => s + l.b.price * l.holders.length, 0);
     const subtotal = gross - discount;
-    const fee = platformFee(subtotal);
+    const fee = platformFee(subtotal, ev.category);
     const t = now();
     const expires = new Date(Date.now() + config.reservationMinutes * 60_000).toISOString();
     const first = priced[0]!.b;

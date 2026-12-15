@@ -29,7 +29,7 @@ const batchSchema = z.object({
 });
 const eventSchema = z.object({
   title: z.string().trim().min(3).max(140),
-  category: z.enum(["shows", "festas", "conferencias", "teatro", "esportes"]),
+  category: z.enum(["shows", "festas", "resenhas", "conferencias", "teatro", "esportes"]),
   coverUrl: z.string().url().or(z.literal("")).default(""),
   startsAt: iso,
   venue: z.string().trim().min(2),

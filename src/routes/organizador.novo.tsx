@@ -11,7 +11,7 @@ import { AccessFields, LotModeField, CouponDrafts, CourtesyDrafts, type DraftCou
 import { Button } from "@/components/ui/button";
 import { createEvent, type NewCoupon, type NewEvent } from "@/services/organizer";
 import { getSession, hasRole, setSession, useSession } from "@/services/session";
-import { brl, categoryLabel, platformFee } from "@/utils/format";
+import { brl, categoryLabel, feePct, platformFee } from "@/utils/format";
 import { cn } from "@/lib/utils";
 import type { EventCategory, LotMode, OrganizerEvent } from "@/types";
 import { isPooled, lotNumber, setLotTotal, syncLotTotals } from "@/lib/lot-pool";
@@ -165,6 +165,7 @@ function CreateEvent() {
             <div>
               <Label>Categoria</Label>
               <Chips options={CATEGORIES.map((c) => ({ value: c, label: categoryLabel[c] ?? c }))} value={category} onChange={(v) => setCategory(v as EventCategory)} />
+              <p className="mt-2 text-xs text-muted-foreground">Taxa paga pelo comprador: {feePct(category)} em cima do ingresso{category === "resenhas" ? " (taxa menor para Resenhas)" : ""}.</p>
             </div>
             <CoverPicker value={coverUrl} onChange={setCoverChoice} />
           </Section>
@@ -215,7 +216,7 @@ function CreateEvent() {
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
                     {b.price > 0
-                      ? <>Cliente paga <span className="text-foreground">{brl(b.price + platformFee(b.price))}</span> (ingresso + 8% de taxa). Você recebe {brl(b.price)}.</>
+                      ? <>Cliente paga <span className="text-foreground">{brl(b.price + platformFee(b.price, category))}</span> (ingresso + {feePct(category)} de taxa). Você recebe {brl(b.price)}.</>
                       : "Ingresso gratuito: o cliente só garante a vaga, sem pagar."}
                   </p>
                 </div>

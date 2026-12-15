@@ -13,7 +13,7 @@ import {
 import { AccessFields, CouponsManager, CourtesiesManager, LotModeField } from "@/components/event-promos";
 import { Button } from "@/components/ui/button";
 import { addBatch, deleteBatch, eventPanelQuery, updateBatch, updateEvent, type BatchEdit, type EventEdit } from "@/services/organizer";
-import { brl, categoryLabel, platformFee } from "@/utils/format";
+import { brl, categoryLabel, feePct, platformFee } from "@/utils/format";
 import { cn } from "@/lib/utils";
 import type { EventCategory, EventPanel, LotMode } from "@/types";
 import { isPooled, lotNumber, setLotTotal, syncLotTotals } from "@/lib/lot-pool";
@@ -214,6 +214,7 @@ function EditEvent({ ev }: { ev: EventPanel }) {
           <div>
             <Label>Categoria</Label>
             <Chips options={CATEGORIES.map((c) => ({ value: c, label: categoryLabel[c] ?? c }))} value={category} onChange={(v) => setCategory(v as EventCategory)} />
+            <p className="mt-2 text-xs text-muted-foreground">Taxa paga pelo comprador: {feePct(category)} em cima do ingresso{category === "resenhas" ? " (taxa menor para Resenhas)" : ""}.</p>
           </div>
           <CoverPicker value={coverUrl} onChange={setCoverUrl} />
         </Section>
@@ -290,7 +291,7 @@ function EditEvent({ ev }: { ev: EventPanel }) {
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
                     {l.price > 0
-                      ? <>Cliente paga <span className="text-foreground">{brl(l.price + platformFee(l.price))}</span> (ingresso + 8% de taxa). Você recebe {brl(l.price)}.</>
+                      ? <>Cliente paga <span className="text-foreground">{brl(l.price + platformFee(l.price, category))}</span> (ingresso + {feePct(category)} de taxa). Você recebe {brl(l.price)}.</>
                       : "Ingresso gratuito: o cliente só garante a vaga, sem pagar."}
                   </p>
                 </div>
@@ -341,7 +342,7 @@ function EditEvent({ ev }: { ev: EventPanel }) {
           <h2 className="text-lg font-semibold tracking-tight">Cupons e cortesias</h2>
           <p className="mt-0.5 text-sm text-muted-foreground">Estes são salvos na hora, sem precisar do botão “Salvar alterações”.</p>
         </div>
-        <Section n={6} title="Cupons de desconto" hint="O desconto sai do valor do ingresso. A taxa de 8% é calculada já com o desconto.">
+        <Section n={6} title="Cupons de desconto" hint={`O desconto sai do valor do ingresso. A taxa de ${feePct(category)} é calculada já com o desconto.`}>
           <CouponsManager eventId={ev.id} />
         </Section>
         <Section n={7} title="Ingressos de cortesia" hint="A cortesia ocupa uma vaga do tipo de ingresso escolhido.">

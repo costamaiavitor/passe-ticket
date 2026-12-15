@@ -25,6 +25,7 @@ export function SiteHeader() {
           <Link to="/eventos" className="transition-colors hover:text-foreground" activeProps={{ className: "text-foreground" }}>Explorar</Link>
           <Link to="/eventos" search={{ category: "shows" }} className="transition-colors hover:text-foreground">Shows</Link>
           <Link to="/eventos" search={{ category: "festas" }} className="transition-colors hover:text-foreground">Festas</Link>
+          <Link to="/eventos" search={{ category: "resenhas" }} className="transition-colors hover:text-foreground">Resenhas</Link>
           <Link to="/eventos" search={{ category: "conferencias" }} className="hidden transition-colors hover:text-foreground xl:inline">Conferências</Link>
           <Link to="/eventos" search={{ category: "teatro" }} className="hidden transition-colors hover:text-foreground xl:inline">Teatro</Link>
           <Link to="/eventos" search={{ category: "esportes" }} className="hidden transition-colors hover:text-foreground xl:inline">Esportes</Link>

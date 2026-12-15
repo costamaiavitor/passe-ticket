@@ -12,7 +12,7 @@ import { createOrder } from "@/services/orders";
 import { useSession } from "@/services/session";
 import { checkAccessCode, eventQuery, previewCoupon } from "@/services/events";
 import { ApiError } from "@/services/http";
-import { brl, fmtDate, fmtTime, MAX_TICKETS_PER_CPF, platformFee } from "@/utils/format";
+import { brl, fmtDate, fmtTime, MAX_TICKETS_PER_CPF, feePct, platformFee } from "@/utils/format";
 import { cn } from "@/lib/utils";
 import { shareMeta, shareText } from "@/lib/seo";
 import { Reveal, Rise, RiseWords, spotlight } from "@/components/motion";
@@ -135,7 +135,7 @@ function EventPage() {
     const gross = b.price * n;
     return s + Math.min(gross, coupon.kind === "percent" ? Math.round((gross * Math.min(coupon.value, 100)) / 100) : coupon.value * n);
   }, 0);
-  const fee = platformFee(subtotal - discount);
+  const fee = platformFee(subtotal - discount, ev.category);
   const { user } = useSession();
   const navigate = useNavigate();
   const [step, setStep] = useState<"select" | "holders">("select");
@@ -287,7 +287,7 @@ function EventPage() {
                     <dd>− {brl(discount)}</dd>
                   </div>
                 )}
-                <Row k="Taxa da plataforma (8%)" v={brl(fee)} />
+                <Row k={`Taxa da plataforma (${feePct(ev.category)})`} v={brl(fee)} />
                 <div className="flex justify-between pt-1 font-medium"><dt>Total</dt><dd key={subtotal - discount + fee} className="m-pop">{brl(subtotal - discount + fee)}</dd></div>
               </dl>
               {!coupon && step === "select" && unlocked && (

@@ -42,8 +42,10 @@ export const config = {
   adminEmails: (env["ADMIN_EMAILS"] ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
   // Taxa do BooTickets, paga pelo comprador por fora (ingresso de R$ 100 = R$ 108). Dela sai a tarifa do Mercado Pago.
   feeRate: Number(env["PLATFORM_FEE_RATE"] ?? 0.08),
+  // Categorias com taxa própria (as outras usam feeRate). Mude junto com CATEGORY_FEE_RATE em src/utils/format.ts.
+  categoryFeeRate: { resenhas: 0.05 } as Record<string, number>,
   // Versão dos Termos de Uso que o comprador aceita na compra (mude junto com a data em src/components/legal-page.tsx).
-  termsVersion: "2026-12-08",
+  termsVersion: "2026-12-15",
   // Versão dos Termos do Organizador (aceita ao virar produtor e ao criar evento, se mudou).
   organizerTermsVersion: "2026-11-25",
   // Prazo de arrependimento (CDC art. 49): dias depois da compra em que o comprador pode devolver pelo site.

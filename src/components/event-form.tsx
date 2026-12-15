@@ -12,7 +12,7 @@ export const COVERS = [
   { file: "teatro.jpg", label: "Teatro" },
   { file: "conferencia.jpg", label: "Palestra" },
 ];
-export const CATEGORIES: EventCategory[] = ["festas", "shows", "teatro", "conferencias", "esportes"];
+export const CATEGORIES: EventCategory[] = ["festas", "resenhas", "shows", "teatro", "conferencias", "esportes"];
 export const AGES = ["Livre", "14", "16", "18"];
 export const TICKET_NAMES = ["Pista", "Camarote", "Open bar", "VIP", "Meia-entrada"];
 

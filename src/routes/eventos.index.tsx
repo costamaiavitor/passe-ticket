@@ -9,7 +9,7 @@ import { eventsQuery } from "@/services/events";
 import { categoryLabel } from "@/utils/format";
 
 // Filtros da URL lidos à mão (sem biblioteca de validação: ~50 KB a menos no carregamento do celular).
-const CATEGORIES = ["shows", "festas", "conferencias", "teatro", "esportes"] as const;
+const CATEGORIES = ["shows", "festas", "resenhas", "conferencias", "teatro", "esportes"] as const;
 type Category = (typeof CATEGORIES)[number];
 interface EventsSearch { q?: string | undefined; city?: string | undefined; category?: Category | undefined; date?: string | undefined; maxPrice?: number | undefined; onlyAvailable?: boolean | undefined }
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : typeof v === "number" ? String(v) : undefined);

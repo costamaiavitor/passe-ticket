@@ -1,4 +1,4 @@
-export type EventCategory = "shows" | "festas" | "conferencias" | "teatro" | "esportes";
+export type EventCategory = "shows" | "festas" | "resenhas" | "conferencias" | "teatro" | "esportes";
 
 export interface Batch {
   id: string;

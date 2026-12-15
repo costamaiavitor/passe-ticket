@@ -86,7 +86,7 @@ describe("Devolução e aceite dos Termos", () => {
     const o = await buy(T["ana"]!, ev, C["ana"]!);
     assert.equal(o.status, 201);
     const row = (await orderRow(o.body.id))!;
-    assert.equal(row.terms_version, "2026-12-08");
+    assert.equal(row.terms_version, "2026-12-15");
     assert.ok(row.terms_accepted_at);
     assert.ok(row.terms_ip, "IP do aceite");
     assert.ok(row.terms_user_agent !== null);
