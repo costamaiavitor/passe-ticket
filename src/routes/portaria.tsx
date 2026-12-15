@@ -152,14 +152,14 @@ function Scanner({ eventId, title, onChange }: { eventId: string; title: string;
               {result.ticket && (
                 <div className="mt-4 space-y-0.5 text-sm">
                   <p className="text-lg font-medium">{result.ticket.holderName}</p>
-                  <p className="font-mono">{result.ticket.holderCpf}</p>
+                  {result.ticket.holderCpf ? <p className="font-mono">{result.ticket.holderCpf}</p> : <p>Cortesia em PDF (sem CPF)</p>}
                   <p>{result.ticket.batchName}</p>
                 </div>
               )}
               {result.result === "already_used" && result.checkedInAt && (
                 <p className="mt-3 text-sm">Entrada registrada às {fmtTime(result.checkedInAt)} de {fmtDate(result.checkedInAt)}</p>
               )}
-              {result.ok && <p className="mt-4 text-xs opacity-80">Confira o documento com foto do titular.</p>}
+              {result.ok && result.ticket?.holderCpf && <p className="mt-4 text-xs opacity-80">Confira o documento com foto do titular.</p>}
             </div>
           </button>
         )}
@@ -180,7 +180,7 @@ function Scanner({ eventId, title, onChange }: { eventId: string; title: string;
                 <li key={t.id} className="flex items-center justify-between gap-3 px-3 py-2">
                   <div className="min-w-0">
                     <p className="truncate font-medium">{t.holderName}</p>
-                    <p className="text-xs text-muted-foreground"><span className="font-mono">{t.holderCpf}</span> · {t.batchName} · {t.code}</p>
+                    <p className="text-xs text-muted-foreground"><span className={t.holderCpf ? "font-mono" : undefined}>{t.holderCpf || "Cortesia em PDF"}</span> · {t.batchName} · {t.code}</p>
                   </div>
                   {t.status === "valid"
                     ? <Button size="sm" disabled={busy} onClick={() => void release(t)}>Liberar</Button>

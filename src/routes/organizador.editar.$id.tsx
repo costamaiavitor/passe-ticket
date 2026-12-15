@@ -353,7 +353,8 @@ function EditEvent({ ev }: { ev: EventPanel }) {
           <CouponsManager eventId={ev.id} />
         </Section>
         <Section n={7} title="Ingressos de cortesia" hint="A cortesia ocupa uma vaga do tipo de ingresso escolhido.">
-          <CourtesiesManager eventId={ev.id} batches={ev.salesByBatch.map((b) => ({ id: b.id, name: b.name }))} />
+          <CourtesiesManager eventId={ev.id} event={{ title: ev.title, startsAt: ev.startsAt, venue: ev.venue, city: ev.city, coverUrl: ev.coverUrl, organizerName: ev.organizer.name }}
+            batches={ev.salesByBatch.map((b) => ({ id: b.id, name: b.name }))} />
         </Section>
       </div>
 

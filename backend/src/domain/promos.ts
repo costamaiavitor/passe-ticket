@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { all, now, one, run, tx } from "../db.js";
 import { isValidCpf, maskCpf, onlyDigits } from "../lib/cpf.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
+import { buildQrPayload } from "../lib/crypto.js";
 import { courtesyEmail, sendEmail } from "../lib/email.js";
 import { assertResenhaRoom, type BatchRow, type EventRow } from "./events.js";
 
@@ -105,18 +106,75 @@ export async function issueCourtesy(organizerId: string, eventId: string, d: { b
   return (await listCourtesies(eventId)).find((x) => x.id === res.ticketId)!;
 }
 
+/**
+ * Cortesias em PDF: o organizador gera vários ingressos ao portador de uma vez (sem CPF nem e-mail) e manda o PDF
+ * para quem quiser. Cada um tem QR próprio, vale uma entrada e ocupa uma vaga do lote. O nome é opcional.
+ */
+export async function issueVouchers(organizerId: string, eventId: string, d: { batchId: string; quantity: number; names: string[] }) {
+  const ids = await tx(async () => {
+    const ev = await one<EventRow>("SELECT * FROM events WHERE id = ? FOR UPDATE", eventId);
+    if (!ev) throw notFound("Evento não encontrado.");
+    if (ev.status === "cancelled") throw conflict("EVENT_CANCELLED", "Este evento foi cancelado.");
+    if (ev.starts_at < now()) throw badRequest("EVENT_STARTED", "O evento já começou.");
+    const lots = await all<BatchRow>("SELECT * FROM batches WHERE event_id = ? ORDER BY id FOR UPDATE", eventId);
+    const b = lots.find((x) => x.id === d.batchId);
+    if (!b) throw notFound("Tipo de ingresso não encontrado.");
+    const left = Math.max(0, b.total - b.sold - b.reserved);
+    if (left < d.quantity)
+      throw conflict("SOLD_OUT", `${left ? `Só há ${left} vaga(s) livre(s)` : "Não há vaga livre"} em "${b.name}". Aumente a quantidade do lote para dar mais cortesias.`);
+    assertResenhaRoom(ev.category, lots, d.quantity);
+    const t = now();
+    const made: string[] = [];
+    // Um pedido por ingresso: assim cada cortesia pode ser cancelada sozinha.
+    for (let i = 0; i < d.quantity; i++) {
+      const orderId = randomUUID();
+      const ticketId = randomUUID();
+      await run(
+        `INSERT INTO orders (id, user_id, event_id, batch_id, quantity, unit_price, subtotal, fee, total, status, payment_provider, expires_at, paid_at, created_at, kind)
+         VALUES (?,?,?,?,1,0,0,0,0,'paid','courtesy',?,?,?,'courtesy')`,
+        orderId, organizerId, eventId, b.id, t, t, t,
+      );
+      await run(
+        `INSERT INTO tickets (id, order_id, event_id, batch_id, owner_id, holder_name, holder_cpf, status, created_at, voucher)
+         VALUES (?,?,?,?,?,?,'','valid',?,TRUE)`,
+        ticketId, orderId, eventId, b.id, organizerId, d.names[i] || VOUCHER_GUEST, t,
+      );
+      made.push(ticketId);
+    }
+    await run("UPDATE batches SET sold = sold + ? WHERE id = ?", d.quantity, b.id);
+    return made;
+  });
+  const byId = new Map((await listVouchers(eventId)).map((v) => [v.id, v]));
+  return ids.map((id) => byId.get(id)!);
+}
+
+const VOUCHER_GUEST = "Convidado";
+
+/** Cortesias em PDF que ainda valem, com o conteúdo do QR (para gerar ou baixar o PDF de novo). */
+export async function listVouchers(eventId: string) {
+  const rows = await all<{ id: string; holder_name: string; batch_name: string; qr_version: number }>(
+    `SELECT t.id, t.holder_name, t.qr_version, b.name batch_name FROM tickets t JOIN batches b ON b.id = t.batch_id
+     WHERE t.event_id = ? AND t.voucher AND t.status = 'valid' ORDER BY t.created_at, t.id`, eventId);
+  return rows.map((r) => ({
+    id: r.id, code: `#${r.id.slice(0, 8)}`, name: r.holder_name === VOUCHER_GUEST ? "" : r.holder_name,
+    batchName: r.batch_name, qrPayload: buildQrPayload(r.id, r.qr_version),
+  }));
+}
+
 export async function listCourtesies(eventId: string) {
-  const rows = await all<{ id: string; holder_name: string; holder_cpf: string; status: string; batch_name: string; created_at: string; owner_id: string; org_id: string; org_cpf: string | null; pending: number }>(
-    `SELECT t.id, t.holder_name, t.holder_cpf, t.status, t.created_at, t.owner_id, o.user_id org_id, u.cpf org_cpf, b.name batch_name,
+  const rows = await all<{ id: string; holder_name: string; holder_cpf: string; status: string; batch_name: string; created_at: string; owner_id: string; org_id: string; org_cpf: string | null; pending: number; voucher: boolean }>(
+    `SELECT t.id, t.holder_name, t.holder_cpf, t.status, t.created_at, t.owner_id, t.voucher, o.user_id org_id, u.cpf org_cpf, b.name batch_name,
        (SELECT COUNT(*) FROM ticket_transfers tt WHERE tt.ticket_id = t.id AND tt.status = 'pending') pending
      FROM tickets t JOIN orders o ON o.id = t.order_id JOIN batches b ON b.id = t.batch_id JOIN users u ON u.id = o.user_id
      WHERE t.event_id = ? AND o.kind = 'courtesy' AND t.status <> 'cancelled' ORDER BY t.created_at DESC`, eventId);
   return rows.map((r) => ({
     id: r.id, holderName: r.holder_name, holderCpf: maskCpf(r.holder_cpf), batchName: r.batch_name, createdAt: r.created_at,
-    // waiting: aguardando a pessoa aceitar; declined: ela recusou; delivered: já está na conta dela; used: já entrou.
+    code: `#${r.id.slice(0, 8)}`,
+    // pdf: cortesia em PDF, ainda não usada; waiting: aguardando a pessoa aceitar; declined: ela recusou; delivered: já está na conta dela; used: já entrou.
     state: (r.status === "used" ? "used"
+      : r.voucher ? "pdf"
       : r.owner_id !== r.org_id || r.holder_cpf === r.org_cpf ? "delivered"
-      : Number(r.pending) > 0 ? "waiting" : "declined") as "used" | "delivered" | "waiting" | "declined",
+      : Number(r.pending) > 0 ? "waiting" : "declined") as "used" | "pdf" | "delivered" | "waiting" | "declined",
   }));
 }
 

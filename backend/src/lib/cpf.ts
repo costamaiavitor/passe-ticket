@@ -13,4 +13,5 @@ export function isValidCpf(input: string): boolean {
   return digit(9) === Number(cpf[9]) && digit(10) === Number(cpf[10]);
 }
 
-export const maskCpf = (cpf: string) => `***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**`;
+/** CPF com as pontas escondidas. Vazio quando o ingresso não tem CPF (cortesia em PDF). */
+export const maskCpf = (cpf: string) => !cpf ? "" : `***.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-**`;

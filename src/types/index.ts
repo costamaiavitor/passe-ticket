@@ -223,5 +223,9 @@ export interface Coupon {
 /** Ingresso de cortesia dado pelo organizador. */
 export interface Courtesy {
   id: string; holderName: string; holderCpf: string; batchName: string; createdAt: string;
-  state: "delivered" | "waiting" | "declined" | "used";
+  code: string;
+  state: "delivered" | "waiting" | "declined" | "used" | "pdf";
 }
+
+/** Cortesia em PDF (ao portador, sem CPF): vale para quem mostrar o QR. */
+export interface Voucher { id: string; code: string; name: string; batchName: string; qrPayload: string }

@@ -8,7 +8,7 @@ import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 
 export interface TicketRow {
   id: string; order_id: string; event_id: string; batch_id: string; owner_id: string; holder_name: string;
-  holder_cpf: string; status: "pending" | "valid" | "used" | "cancelled"; qr_version: number; transfers: number;
+  holder_cpf: string; status: "pending" | "valid" | "used" | "cancelled"; qr_version: number; transfers: number; voucher?: boolean;
   checked_in_at: string | null; checked_in_by: string | null; created_at: string;
 }
 
@@ -41,7 +41,7 @@ function toTicket(t: JoinedTicket, pending?: { id: string; toCpf: string; create
 export async function listMyTickets(userId: string) {
   // Cortesias que o organizador deu e ainda aguardam a pessoa aceitar não aparecem como ingresso do organizador.
   const rows = await all<JoinedTicket>(
-    `${SELECT} WHERE t.owner_id = ? AND t.status IN ('valid','used')
+    `${SELECT} WHERE t.owner_id = ? AND t.status IN ('valid','used') AND NOT t.voucher
        AND NOT EXISTS (SELECT 1 FROM orders o JOIN ticket_transfers tt ON tt.ticket_id = t.id AND tt.status = 'pending'
                        WHERE o.id = t.order_id AND o.kind = 'courtesy' AND o.user_id = t.owner_id)
      ORDER BY e.starts_at, t.created_at`, userId);
@@ -51,7 +51,7 @@ export async function listMyTickets(userId: string) {
 
 export async function getMyTicket(userId: string, id: string) {
   const t = await one<JoinedTicket>(`${SELECT} WHERE t.id = ?`, id);
-  if (!t || t.status === "pending" || t.status === "cancelled") throw notFound("Ingresso não encontrado.");
+  if (!t || t.voucher || t.status === "pending" || t.status === "cancelled") throw notFound("Ingresso não encontrado.");
   if (t.owner_id !== userId) throw forbidden();
   return toTicket(t, (await pendingByTicket([t.id])).get(t.id));
 }
@@ -80,7 +80,7 @@ export async function offerTransfer(userId: string, ticketId: string, cpfInput: 
   if (!isValidCpf(cpf)) throw badRequest("INVALID_CPF", "CPF inválido. Confira os números.");
   const r = await tx(async () => {
     const t = await one<JoinedTicket>(`${SELECT} WHERE t.id = ? FOR UPDATE OF t`, ticketId);
-    if (!t || t.status === "pending" || t.status === "cancelled") throw notFound("Ingresso não encontrado.");
+    if (!t || t.voucher || t.status === "pending" || t.status === "cancelled") throw notFound("Ingresso não encontrado.");
     if (t.owner_id !== userId) throw forbidden();
     assertTransferable(t);
     if (cpf === t.holder_cpf) throw badRequest("SAME_HOLDER", "Esse CPF já é o titular deste ingresso.");

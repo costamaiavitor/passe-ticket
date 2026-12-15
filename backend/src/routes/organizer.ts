@@ -4,7 +4,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { all, now, one, run, tx } from "../db.js";
 import { assertResenhaSize, batchStatuses, categoryOf, switchBatch, toEventDetail, type BatchRow, type EventRow } from "../domain/events.js";
-import { courtesyEventId, createCoupon, issueCourtesy, listCourtesies, revokeCourtesy, toCoupon, type CouponRow } from "../domain/promos.js";
+import { courtesyEventId, createCoupon, issueCourtesy, issueVouchers, listCourtesies, listVouchers, revokeCourtesy, toCoupon, type CouponRow } from "../domain/promos.js";
 import { isValidCpf, onlyDigits } from "../lib/cpf.js";
 import { removeEvent } from "../domain/orders.js";
 import { config } from "../config.js";
@@ -399,6 +399,24 @@ organizerRouter.post("/events/:id/courtesies", async (req, res) => {
   await assertEventOwner(user(req), id);
   const d = parse(courtesySchema.extend({ batchId: z.string().min(1) }), req.body);
   res.status(201).json(await issueCourtesy(user(req).id, id, { ...d, email: d.email || undefined }));
+});
+
+// Cortesias em PDF (ao portador): o site monta o PDF com o QR devolvido aqui.
+organizerRouter.get("/events/:id/vouchers", async (req, res) => {
+  const id = String(req.params.id);
+  await assertEventOwner(user(req), id);
+  res.json(await listVouchers(id));
+});
+
+organizerRouter.post("/events/:id/vouchers", async (req, res) => {
+  const id = String(req.params.id);
+  await assertEventOwner(user(req), id);
+  const d = parse(z.object({
+    batchId: z.string().min(1),
+    quantity: z.number().int().min(1).max(100),
+    names: z.array(z.string().trim().max(120)).max(100).default([]),
+  }), req.body);
+  res.status(201).json(await issueVouchers(user(req).id, id, d));
 });
 
 organizerRouter.delete("/courtesies/:ticketId", async (req, res) => {

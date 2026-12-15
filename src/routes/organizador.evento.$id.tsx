@@ -247,7 +247,7 @@ function Attendees({ ev }: { ev: EventPanel }) {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="truncate font-medium">{a.holderName}</p>
-                <p className="font-mono text-xs text-muted-foreground">{a.holderCpf}</p>
+                <p className="font-mono text-xs text-muted-foreground">{a.holderCpf || "Sem CPF (PDF)"}</p>
               </div>
               <StatusPill a={a} />
             </div>
@@ -270,7 +270,7 @@ function Attendees({ ev }: { ev: EventPanel }) {
             {list.map((a) => (
               <tr key={a.id} className="border-b last:border-0">
                 <td className="py-2.5 pr-3 font-medium">{a.holderName}{a.transferred && <Repeat className="ml-1.5 inline size-3 text-muted-foreground" aria-label="transferido" />}</td>
-                <td className="py-2.5 pr-3 font-mono text-xs text-muted-foreground">{a.holderCpf}</td>
+                <td className="py-2.5 pr-3 font-mono text-xs text-muted-foreground">{a.holderCpf || "Sem CPF (PDF)"}</td>
                 <td className="py-2.5 pr-3">{a.batchName}<span className="block text-xs text-muted-foreground">{a.courtesy ? "Cortesia" : brl(a.price)}</span></td>
                 <td className="py-2.5 pr-3">{a.courtesy ? <span className="text-muted-foreground">Cortesia do organizador</span> : <>{a.buyerName}<span className="block text-xs text-muted-foreground">{a.buyerEmail}</span></>}</td>
                 <td className="py-2.5 pr-3 text-xs text-muted-foreground">{a.paidAt ? `${fmtDate(a.paidAt)} ${fmtTime(a.paidAt)}` : "—"}</td>

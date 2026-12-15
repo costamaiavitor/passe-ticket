@@ -4,16 +4,17 @@ import { Loading } from "@/components/motion";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Eye, EyeOff, Gift, Globe, KeyRound, Layers, Link2, Lock, Pause, Play, Plus, Shuffle, Tag, Trash2, X } from "lucide-react";
+import { Download, Eye, EyeOff, FileText, Gift, IdCard, Globe, KeyRound, Layers, Link2, Lock, Pause, Play, Plus, Shuffle, Tag, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { centsFrom, inputCls, Label } from "@/components/event-form";
 import {
-  couponsQuery, courtesiesQuery, createCoupon, deleteCoupon, giveCourtesy, revokeCourtesy, updateCoupon,
+  couponsQuery, courtesiesQuery, createCoupon, createVouchers, deleteCoupon, getVouchers, giveCourtesy, revokeCourtesy, updateCoupon,
   type NewCoupon, type NewCourtesy,
 } from "@/services/organizer";
 import { brl } from "@/utils/format";
 import { cn } from "@/lib/utils";
-import type { Coupon, Courtesy, LotMode } from "@/types";
+import type { Coupon, Courtesy, LotMode, Voucher } from "@/types";
+import type { VoucherEvent } from "@/lib/voucher-pdf";
 
 export const formatCpf = (v: string) =>
   v.replace(/\D/g, "").slice(0, 11).replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2");
@@ -176,6 +177,44 @@ function CourtesyForm({ batches, onAdd, busy }: { batches: { key: string; label:
   );
 }
 
+/** Cortesias em PDF: escolhe quantas, gera os ingressos e baixa um PDF com uma página para cada. */
+function VoucherForm({ batches, onGenerate, busy }: { batches: { key: string; label: string }[]; onGenerate: (d: { batchId: string; quantity: number; names: string[] }) => Promise<unknown>; busy: boolean }) {
+  const [qty, setQty] = useState("1");
+  const [namesText, setNamesText] = useState("");
+  const [batchKey, setBatchKey] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const key = batches.some((b) => b.key === batchKey) ? batchKey : batches[0]?.key ?? "";
+  const names = namesText.split("\n").map((n) => n.trim()).filter(Boolean);
+  const quantity = Math.max(Number(qty) || 0, names.length);
+  const submit = async () => {
+    if (quantity < 1) return setErr("Informe quantas cortesias você quer.");
+    if (quantity > 100) return setErr("Gere no máximo 100 cortesias por vez.");
+    if (!key) return setErr("Escolha o tipo de ingresso.");
+    setErr(null);
+    try { await onGenerate({ batchId: key, quantity, names: names.map((n) => n.slice(0, 120)) }); setQty("1"); setNamesText(""); }
+    catch (e) { setErr(e instanceof Error ? e.message : "Não foi possível gerar as cortesias."); }
+  };
+  return (
+    <div className="space-y-3 rounded-lg border bg-surface p-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block space-y-1.5"><span className="text-xs text-muted-foreground">Quantas cortesias</span>
+          <input inputMode="numeric" value={names.length > (Number(qty) || 0) ? String(names.length) : qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, "").slice(0, 3))} className={inputCls} /></label>
+        <label className="block space-y-1.5"><span className="text-xs text-muted-foreground">Tipo de ingresso</span>
+          <select value={key} onChange={(e) => setBatchKey(e.target.value)} className={inputCls}>
+            {batches.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
+          </select></label>
+      </div>
+      <label className="block space-y-1.5"><span className="text-xs text-muted-foreground">Nomes dos convidados (opcional, um por linha)</span>
+        <textarea value={namesText} onChange={(e) => setNamesText(e.target.value)} rows={3} placeholder={"Maria Silva\nJoão Souza"} className={cn(inputCls, "h-auto py-2")} /></label>
+      {err && <p className="text-sm text-destructive">{err}</p>}
+      <Button type="button" variant="outline" className="w-full" disabled={busy || !batches.length} onClick={() => void submit()}>
+        <FileText />{busy ? "Gerando PDF…" : quantity > 1 ? `Gerar PDF com ${quantity} cortesias` : "Gerar PDF"}
+      </Button>
+      <p className="text-xs text-muted-foreground">O PDF vem com uma página para cada cortesia, pronto para mandar no WhatsApp ou imprimir. Não precisa de CPF nem de conta: cada QR Code vale uma entrada, para quem mostrar primeiro.</p>
+    </div>
+  );
+}
+
 // ---------------- Rascunho (tela de criar evento) ----------------
 export type DraftCourtesy = NewCourtesy & { batchKey: string };
 
@@ -207,6 +246,7 @@ export function CourtesyDrafts({ value, onChange, batches }: { value: DraftCourt
         </div>
       ))}
       <CourtesyForm batches={batches} onAdd={(c) => onChange([...value, c])} />
+      <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><FileText className="mt-px size-3.5 shrink-0" />Quer mandar cortesia em PDF, sem CPF? Publique o evento e gere em Editar evento.</p>
     </div>
   );
 }
@@ -248,10 +288,11 @@ const STATE: Record<Courtesy["state"], { label: string; cls: string }> = {
   delivered: { label: "Na conta da pessoa", cls: "text-primary" },
   waiting: { label: "Aguardando a pessoa aceitar", cls: "text-amber-400" },
   declined: { label: "A pessoa recusou", cls: "text-destructive" },
+  pdf: { label: "Em PDF, ainda não usada", cls: "text-primary" },
   used: { label: "Já entrou", cls: "text-muted-foreground" },
 };
 
-export function CourtesiesManager({ eventId, batches }: { eventId: string; batches: { id: string; name: string }[] }) {
+export function CourtesiesManager({ eventId, event, batches }: { eventId: string; event: VoucherEvent; batches: { id: string; name: string }[] }) {
   const qc = useQueryClient();
   const q = useQuery(courtesiesQuery(eventId));
   const [showCpf, setShowCpf] = useState(false);
@@ -264,6 +305,23 @@ export function CourtesiesManager({ eventId, batches }: { eventId: string; batch
     mutationFn: (c: DraftCourtesy) => giveCourtesy(eventId, { name: c.name, cpf: c.cpf, email: c.email, batchId: c.batchKey }),
     onSuccess: (c) => { refresh(); toast.success(c.state === "delivered" ? "Cortesia enviada: já está na conta da pessoa." : "Cortesia enviada: a pessoa precisa entrar com o CPF e aceitar."); },
   });
+  const [kind, setKind] = useState<"cpf" | "pdf">("cpf");
+  const [pdfBusy, setPdfBusy] = useState(false);
+  /** Monta e baixa o PDF. Se falhar, as cortesias já existem: dá para baixar de novo pela lista. */
+  const download = async (load: () => Promise<Voucher[]>) => {
+    setPdfBusy(true);
+    try {
+      const list = await load();
+      if (!list.length) { refresh(); toast.error("Essa cortesia já foi usada ou cancelada."); return; }
+      await (await import("@/lib/voucher-pdf")).downloadVoucherPdf(event, list);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível montar o PDF. Tente de novo."); }
+    finally { setPdfBusy(false); }
+  };
+  const gen = useMutation({
+    mutationFn: (d: { batchId: string; quantity: number; names: string[] }) => createVouchers(eventId, d),
+    onSuccess: (list) => { refresh(); toast.success(list.length > 1 ? `${list.length} cortesias criadas.` : "Cortesia criada."); void download(async () => list); },
+  });
+  const pdfCount = q.data?.filter((c) => c.state === "pdf").length ?? 0;
   const del = useMutation({ mutationFn: (id: string) => revokeCourtesy(id), onSuccess: () => { refresh(); toast.success("Cortesia cancelada. O QR Code não vale mais."); } });
   return (
     <div className="space-y-2">
@@ -273,20 +331,40 @@ export function CourtesiesManager({ eventId, batches }: { eventId: string; batch
           {showCpf ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}{q.data.length} cortesia(s)
         </button>
       )}
-      {q.data?.map((c) => (
+      {pdfCount > 1 && (
+        <Button type="button" variant="outline" size="sm" disabled={pdfBusy} onClick={() => void download(() => getVouchers(eventId))}>
+          <Download />{pdfBusy ? "Montando PDF…" : `Baixar as ${pdfCount} cortesias em PDF`}
+        </Button>
+      )}
+      {!!q.data?.length && <div className="max-h-96 space-y-2 overflow-y-auto">{q.data.map((c) => (
         <div key={c.id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
           <span className="min-w-0">
             <span className="flex items-center gap-2"><Gift className="size-4 shrink-0 text-primary" /><b className="truncate">{c.holderName}</b></span>
-            <span className="block pl-6 text-xs text-muted-foreground">{c.batchName}{showCpf ? ` · ${c.holderCpf}` : ""} · <span className={STATE[c.state].cls}>{STATE[c.state].label}</span></span>
+            <span className="block pl-6 text-xs text-muted-foreground">{c.batchName}{c.holderCpf ? (showCpf ? ` · ${c.holderCpf}` : "") : ` · ${c.code}`} · <span className={STATE[c.state].cls}>{STATE[c.state].label}</span></span>
           </span>
+          <span className="flex shrink-0 gap-1">
+          {c.state === "pdf" && (
+            <button type="button" disabled={pdfBusy} onClick={() => void download(async () => (await getVouchers(eventId)).filter((v) => v.id === c.id))}
+              aria-label={`Baixar o PDF de ${c.holderName}`} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-elevated hover:text-foreground disabled:opacity-50"><Download className="size-4" /></button>
+          )}
           {c.state !== "used" && (
             <button type="button" onClick={() => { if (confirm(`Cancelar a cortesia de ${c.holderName}? O ingresso deixa de valer.`)) del.mutate(c.id); }}
               aria-label="Cancelar cortesia" className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-elevated hover:text-destructive"><Trash2 className="size-4" /></button>
           )}
+          </span>
         </div>
-      ))}
+      ))}</div>}
       {q.data && !q.data.length && <p className="text-sm text-muted-foreground">Nenhuma cortesia ainda.</p>}
-      <CourtesyForm busy={add.isPending} batches={batches.map((b) => ({ key: b.id, label: b.name }))} onAdd={(c) => add.mutateAsync(c)} />
+      <div role="radiogroup" aria-label="Como dar a cortesia" className="grid grid-cols-2 gap-2 pt-1">
+        {([["cpf", "Por CPF", IdCard], ["pdf", "Em PDF", FileText]] as const).map(([k, label, Icon]) => (
+          <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}
+            className={cn("flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors",
+              kind === k ? "border-primary bg-primary/10 font-medium" : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}><Icon className="size-4 shrink-0" />{label}</button>
+        ))}
+      </div>
+      {kind === "cpf"
+        ? <CourtesyForm busy={add.isPending} batches={batches.map((b) => ({ key: b.id, label: b.name }))} onAdd={(c) => add.mutateAsync(c)} />
+        : <VoucherForm busy={gen.isPending || pdfBusy} batches={batches.map((b) => ({ key: b.id, label: b.name }))} onGenerate={(d) => gen.mutateAsync(d)} />}
     </div>
   );
 }

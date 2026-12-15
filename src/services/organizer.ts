@@ -1,6 +1,6 @@
 // Área do organizador: criar eventos, acompanhar vendas e montar a equipe da portaria.
 import { queryOptions } from "@tanstack/react-query";
-import type { Attendee, AuthUser, Coupon, Courtesy, EventCategory, EventPanel, LotMode, OrganizerEvent, StaffMember, EventOrganizers } from "@/types";
+import type { Attendee, AuthUser, Coupon, Courtesy, EventCategory, EventPanel, LotMode, OrganizerEvent, StaffMember, EventOrganizers, Voucher } from "@/types";
 import { API_BASE, http, setAccessToken, USE_MOCKS } from "./http";
 import { setSession } from "./session";
 
@@ -90,6 +90,10 @@ export const courtesiesQuery = (eventId: string) =>
   queryOptions({ queryKey: ["courtesies", eventId], queryFn: () => http<Courtesy[]>(`${ev(eventId)}/courtesies`) });
 export const giveCourtesy = (eventId: string, d: NewCourtesy & { batchId: string }) =>
   http<Courtesy>(`${ev(eventId)}/courtesies`, { method: "POST", body: JSON.stringify(d) });
+/** Cortesias em PDF que ainda valem (para baixar o PDF de novo). */
+export const getVouchers = (eventId: string) => http<Voucher[]>(`${ev(eventId)}/vouchers`);
+export const createVouchers = (eventId: string, d: { batchId: string; quantity: number; names: string[] }) =>
+  http<Voucher[]>(`${ev(eventId)}/vouchers`, { method: "POST", body: JSON.stringify(d) });
 export const revokeCourtesy = (ticketId: string) => http<{ ok: true }>(`/organizer/courtesies/${encodeURIComponent(ticketId)}`, { method: "DELETE" });
 
 /** Remove o evento: apaga se não houver vendas; com vendas, cancela e estorna os compradores. */

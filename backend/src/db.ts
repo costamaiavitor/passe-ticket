@@ -291,6 +291,8 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_error TEXT;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_note TEXT;
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS price INTEGER;
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS list_price INTEGER;
+-- Cortesia em PDF: ingresso ao portador (sem CPF nem conta); quem mostrar o QR primeiro entra.
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS voucher BOOLEAN NOT NULL DEFAULT FALSE;
 -- Prova do aceite dos Termos do Organizador (versão, data, IP e navegador).
 ALTER TABLE users ADD COLUMN IF NOT EXISTS organizer_terms_version TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS organizer_terms_at TEXT;
