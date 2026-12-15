@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { SiteHeader } from "@/components/site-header";
 import { RequireAuth } from "@/components/require-auth";
 import { EventCard } from "@/components/event-card";
-import { AGES, ageToInfo, CATEGORIES, centsFrom, Chips, COVERS, CoverPicker, inputCls, Label, origin, presetCover, Section, TextField, TICKET_NAMES } from "@/components/event-form";
+import { AGES, ageToInfo, CATEGORIES, CategoryNote, centsFrom, Chips, COVERS, CoverPicker, inputCls, Label, origin, presetCover, resenhaError, Section, TextField, TICKET_NAMES } from "@/components/event-form";
 import { AccessFields, LotModeField, CouponDrafts, CourtesyDrafts, type DraftCourtesy } from "@/components/event-promos";
 import { Button } from "@/components/ui/button";
 import { createEvent, type NewCoupon, type NewEvent } from "@/services/organizer";
@@ -14,7 +14,7 @@ import { getSession, hasRole, setSession, useSession } from "@/services/session"
 import { brl, categoryLabel, feePct, platformFee } from "@/utils/format";
 import { cn } from "@/lib/utils";
 import type { EventCategory, LotMode, OrganizerEvent } from "@/types";
-import { isPooled, lotNumber, setLotTotal, syncLotTotals } from "@/lib/lot-pool";
+import { isPooled, lotNumber, setLotTotal, syncLotTotals, totalTickets } from "@/lib/lot-pool";
 
 export const Route = createFileRoute("/organizador/novo")({
   head: () => ({ meta: [{ title: "Criar evento — BooTickets" }, { name: "robots", content: "noindex" }] }),
@@ -110,6 +110,8 @@ function CreateEvent() {
         ? `Informe o limite do ${lotNumber(synced, b)}º lote (somando todos os tipos).`
         : `Informe quantos ingressos “${lotName(synced, b)}” terá.`;
     }
+    const tooBig = resenhaError(category, totalTickets(batches, lotMode));
+    if (tooBig) return tooBig;
     if (accessCode.trim() === "" && accessCode !== "") return "Digite a palavra-senha ou desmarque a opção.";
     for (const c of courtesies)
       if (!batches.some((b) => String(b.key) === c.batchKey)) return `Escolha de novo o tipo de ingresso da cortesia de ${c.name} (o tipo foi removido).`;
@@ -165,7 +167,7 @@ function CreateEvent() {
             <div>
               <Label>Categoria</Label>
               <Chips options={CATEGORIES.map((c) => ({ value: c, label: categoryLabel[c] ?? c }))} value={category} onChange={(v) => setCategory(v as EventCategory)} />
-              <p className="mt-2 text-xs text-muted-foreground">Taxa paga pelo comprador: {feePct(category)} em cima do ingresso{category === "resenhas" ? " (taxa menor para Resenhas)" : ""}.</p>
+              <CategoryNote category={category} tickets={totalTickets(batches, lotMode)} />
             </div>
             <CoverPicker value={coverUrl} onChange={setCoverChoice} />
           </Section>

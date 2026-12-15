@@ -44,6 +44,8 @@ export const config = {
   feeRate: Number(env["PLATFORM_FEE_RATE"] ?? 0.08),
   // Categorias com taxa própria (as outras usam feeRate). Mude junto com CATEGORY_FEE_RATE em src/utils/format.ts.
   categoryFeeRate: { resenhas: 0.05 } as Record<string, number>,
+  // Resenha é evento pequeno: no máximo 200 ingressos somando todos os lotes. Mude junto com RESENHA_MAX_TICKETS em src/utils/format.ts.
+  resenhaMaxTickets: 200,
   // Versão dos Termos de Uso que o comprador aceita na compra (mude junto com a data em src/components/legal-page.tsx).
   termsVersion: "2026-12-15",
   // Versão dos Termos do Organizador (aceita ao virar produtor e ao criar evento, se mudou).

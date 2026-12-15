@@ -1,3 +1,4 @@
+import { config } from "../config.js";
 import { all, one, run, tx } from "../db.js";
 import { conflict, notFound } from "../lib/errors.js";
 
@@ -107,6 +108,43 @@ export function lotRounds(batches: BatchRow[], at = new Date().toISOString()) {
   let round = 0;
   while (round < last && done(round)) round++;
   return { groups, multi, round, last, base, pool };
+}
+
+type LotSize = Pick<BatchRow, "name" | "ticket_type" | "total">;
+
+/**
+ * Quantos ingressos o evento pode vender, somando os lotes (na ordem de cadastro). No modo "todos juntos", os tipos
+ * com mais de um lote dividem um limite só por rodada; os de lote único (VIP) somam por fora.
+ * partial = o evento está no meio de uma edição (lotes salvos um por um): no modo "juntos", um tipo pode estar com um
+ * lote só por enquanto, então ele conta dentro da rodada em vez de somar por fora (não barra uma edição válida).
+ */
+export function eventCapacity(batches: LotSize[], mode: LotMode = "per_type", partial = false) {
+  if (mode !== "together") return batches.reduce((s, b) => s + b.total, 0);
+  const groups = new Map<string, number[]>();
+  for (const b of batches) groups.set(categoryOf(b), [...(groups.get(categoryOf(b)) ?? []), b.total]);
+  const rounds: number[] = [];
+  let single = 0;
+  for (const g of groups.values()) {
+    if (g.length < 2 && !partial) single += g[0]!;
+    else g.forEach((t, i) => { rounds[i] = Math.max(rounds[i] ?? 0, t); });
+  }
+  return single + rounds.reduce((s, t) => s + t, 0);
+}
+
+/** Resenha tem no máximo 200 ingressos; acima disso o evento precisa ser de outra categoria (Festas). */
+export function assertResenhaSize(category: string, batches: LotSize[], mode: LotMode = "per_type", partial = false) {
+  const max = config.resenhaMaxTickets;
+  const n = category === "resenhas" ? eventCapacity(batches, mode, partial) : 0;
+  if (n > max)
+    throw conflict("RESENHA_LIMIT", `Resenha pode ter no máximo ${max} ingressos, somando todos os lotes (este evento tem ${n}). Para mais que isso, escolha a categoria Festas.`);
+}
+
+/** Trava final na emissão (compra ou cortesia): uma resenha nunca passa de 200 ingressos vendidos + reservados. */
+export function assertResenhaRoom(category: string, batches: Pick<BatchRow, "sold" | "reserved">[], qty: number) {
+  if (category !== "resenhas") return;
+  const left = config.resenhaMaxTickets - batches.reduce((s, b) => s + b.sold + b.reserved, 0);
+  if (qty > left)
+    throw conflict("NOT_ENOUGH_STOCK", left > 0 ? `Só restam ${left} ingresso(s) neste evento. Tente uma quantidade menor.` : "Os ingressos deste evento esgotaram.");
 }
 
 /** Quanto ainda dá para vender de cada lote, já contando o limite somado da rodada no modo "todos juntos". */

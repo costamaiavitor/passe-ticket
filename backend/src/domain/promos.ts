@@ -4,7 +4,7 @@ import { all, now, one, run, tx } from "../db.js";
 import { isValidCpf, maskCpf, onlyDigits } from "../lib/cpf.js";
 import { badRequest, conflict, notFound } from "../lib/errors.js";
 import { courtesyEmail, sendEmail } from "../lib/email.js";
-import type { BatchRow, EventRow } from "./events.js";
+import { assertResenhaRoom, type BatchRow, type EventRow } from "./events.js";
 
 // ---------------- Cupons ----------------
 export interface CouponRow {
@@ -73,6 +73,8 @@ export async function issueCourtesy(organizerId: string, eventId: string, d: { b
     const b = await one<BatchRow>("SELECT * FROM batches WHERE id = ? AND event_id = ? FOR UPDATE", d.batchId, eventId);
     if (!b) throw notFound("Tipo de ingresso não encontrado.");
     if (b.total - b.sold - b.reserved < 1) throw conflict("SOLD_OUT", `Não há vaga livre em "${b.name}". Aumente a quantidade do lote para dar a cortesia.`);
+    if (ev.category === "resenhas")
+      assertResenhaRoom(ev.category, await all<BatchRow>("SELECT * FROM batches WHERE event_id = ?", eventId), 1);
     const { c } = (await one<{ c: number }>(
       "SELECT COUNT(*) c FROM tickets WHERE event_id = ? AND holder_cpf = ? AND status IN ('pending','valid','used')", eventId, cpf))!;
     if (c >= ev.max_per_cpf) throw conflict("CPF_LIMIT", `Esse CPF já tem ${ev.max_per_cpf} ingresso(s) neste evento, que é o limite.`);

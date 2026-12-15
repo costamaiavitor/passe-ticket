@@ -7,7 +7,7 @@ import { ArrowLeft, Minus, Pause, Play, Plus, Trash2 } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { RequireAuth } from "@/components/require-auth";
 import {
-  AGES, ageToInfo, CATEGORIES, centsFrom, Chips, CoverPicker, fromLocalParts, inputCls, Label, Section, splitInfo,
+  AGES, ageToInfo, CATEGORIES, CategoryNote, centsFrom, Chips, CoverPicker, fromLocalParts, inputCls, Label, resenhaError, Section, splitInfo,
   TextField, TICKET_NAMES, toLocalParts,
 } from "@/components/event-form";
 import { AccessFields, CouponsManager, CourtesiesManager, LotModeField } from "@/components/event-promos";
@@ -16,7 +16,7 @@ import { addBatch, deleteBatch, eventPanelQuery, updateBatch, updateEvent, type 
 import { brl, categoryLabel, feePct, platformFee } from "@/utils/format";
 import { cn } from "@/lib/utils";
 import type { EventCategory, EventPanel, LotMode } from "@/types";
-import { isPooled, lotNumber, setLotTotal, syncLotTotals } from "@/lib/lot-pool";
+import { isPooled, lotNumber, setLotTotal, syncLotTotals, totalTickets } from "@/lib/lot-pool";
 
 export const Route = createFileRoute("/organizador/editar/$id")({
   head: () => ({ meta: [{ title: "Editar evento — BooTickets" }, { name: "robots", content: "noindex" }] }),
@@ -131,11 +131,13 @@ function EditEvent({ ev }: { ev: EventPanel }) {
       if (!Number.isInteger(n) || n < 1) return `Informe quantos ingressos “${label}” terá.`;
       if (n < l.taken) return `“${label}” já tem ${l.taken} ingresso(s) vendido(s) ou reservado(s). A quantidade não pode ser menor que isso.`;
     }
-    return null;
+    return resenhaError(category, totalTickets(visible, lotMode));
   };
 
   const save = useMutation({
     mutationFn: async () => {
+      // Ordem: primeiro o que diminui ingressos, depois a categoria, por último o que aumenta. Assim o limite da
+      // Resenha (200) não barra no meio uma edição que termina dentro dele.
       // 1) Dados do evento: manda só o que mudou.
       const importantInfo = [ageToInfo(age), ...info.split("\n").map((l) => l.trim()).filter(Boolean)];
       const next: Required<Omit<EventEdit, "maxTransfers" | "acceptOrganizerTerms">> = {
@@ -151,9 +153,9 @@ function EditEvent({ ev }: { ev: EventPanel }) {
       const diff: EventEdit = {};
       for (const k of Object.keys(next) as (keyof typeof next)[])
         if (JSON.stringify(next[k]) !== JSON.stringify(prev[k])) (diff as Record<string, unknown>)[k] = next[k];
-      const saved = Object.keys(diff).length ? await updateEvent(ev.id, diff) : null;
 
       // 2) Lotes existentes: preço, quantidade, pausa; e as vendas acompanham a nova data do evento.
+      const raises: { id: string; total: number }[] = [];
       for (const l of lots.filter((x) => x.id)) {
         const orig = ev.salesByBatch.find((b) => b.id === l.id)!;
         if (l.removed) { await deleteBatch(l.id!); continue; }
@@ -165,14 +167,19 @@ function EditEvent({ ev }: { ev: EventPanel }) {
           d.name = renamedLot(l.name, type);
         }
         if (l.price !== orig.price) d.price = l.price;
-        if (Number(totalOf(l)) !== orig.total) d.total = Number(totalOf(l));
+        const total = Number(totalOf(l));
+        if (total > orig.total) raises.push({ id: l.id!, total });
+        else if (total < orig.total) d.total = total;
         const wantStatus = l.paused ? "paused" : "active";
         if ((orig.status === "active") !== !l.paused) d.status = wantStatus;
         if (startsAt !== ev.startsAt && orig.salesEnd === ev.startsAt) d.salesEnd = startsAt;
         if (Object.keys(d).length) await updateBatch(l.id!, d);
       }
 
-      // 3) Lotes novos.
+      const saved = Object.keys(diff).length ? await updateEvent(ev.id, diff) : null;
+
+      // 3) Lotes que cresceram e lotes novos.
+      for (const r of raises) await updateBatch(r.id, { total: r.total });
       const salesStart = new Date(Date.now() - 60_000).toISOString();
       for (const l of visible.filter((x) => !x.id))
         await addBatch(ev.id, { name: newLotName(lots, l), ticketType: l.type.trim(), price: l.price, total: Number(totalOf(l)), salesStart, salesEnd: startsAt });
@@ -214,7 +221,7 @@ function EditEvent({ ev }: { ev: EventPanel }) {
           <div>
             <Label>Categoria</Label>
             <Chips options={CATEGORIES.map((c) => ({ value: c, label: categoryLabel[c] ?? c }))} value={category} onChange={(v) => setCategory(v as EventCategory)} />
-            <p className="mt-2 text-xs text-muted-foreground">Taxa paga pelo comprador: {feePct(category)} em cima do ingresso{category === "resenhas" ? " (taxa menor para Resenhas)" : ""}.</p>
+            <CategoryNote category={category} tickets={totalTickets(visible, lotMode)} />
           </div>
           <CoverPicker value={coverUrl} onChange={setCoverUrl} />
         </Section>

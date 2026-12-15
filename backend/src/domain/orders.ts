@@ -6,7 +6,7 @@ import { badRequest, conflict, forbidden, HttpError, notFound } from "../lib/err
 import { payments, type CardPaymentInput, type PaymentInfo } from "../payments.js";
 import { eventCancelledEmail, orderRefundedEmail, purchaseEmail, refundFailedAdminEmail, sendEmail } from "../lib/email.js";
 import { sendPush } from "../lib/push.js";
-import { batchStatus, batchStatuses, categoryOf, lotRounds, normalizeCode, type BatchRow, type EventRow } from "./events.js";
+import { assertResenhaRoom, batchStatus, batchStatuses, categoryOf, lotRounds, normalizeCode, type BatchRow, type EventRow } from "./events.js";
 import { discountFor, findUsableCoupon } from "./promos.js";
 import { authForOrder, explainSplitError, reportSplitFailure, reportSplitOk, sellerAuth } from "./mpaccounts.js";
 
@@ -203,6 +203,8 @@ export async function createOrder(userId: string, input: {
         throw conflict("NOT_ENOUGH_STOCK", `Não há ingressos suficientes no lote ${b.name} para essa quantidade. Tente uma quantidade menor.`);
       lines.push({ b, holders: it.holders });
     }
+
+    assertResenhaRoom(ev.category, siblings, holders.length);
 
     // Limite de ingressos por CPF no evento (conta ingressos ativos + reservas pendentes).
     const perCpf = new Map<string, number>();

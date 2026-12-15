@@ -31,3 +31,16 @@ export function syncLotTotals<T extends Row>(list: T[], mode: LotMode): T[] {
   }
   return list.map((x) => (isPooled(list, x, mode) && best.has(lotNumber(list, x)) ? { ...x, total: best.get(lotNumber(list, x))! } : x));
 }
+
+/** Total de ingressos do evento: soma os lotes; no modo "juntos", cada rodada conta o limite dela uma vez só. */
+export function totalTickets<T extends Row>(list: T[], mode: LotMode) {
+  const synced = syncLotTotals(list, mode);
+  const rounds = new Map<number, number>();
+  let sum = 0;
+  for (const x of synced) {
+    const n = Number(x.total) || 0;
+    if (isPooled(synced, x, mode)) rounds.set(lotNumber(synced, x), n);
+    else sum += n;
+  }
+  return sum + [...rounds.values()].reduce((s, n) => s + n, 0);
+}

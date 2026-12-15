@@ -4,6 +4,7 @@ import { Check, ImagePlus } from "lucide-react";
 import { uploadCover } from "@/services/organizer";
 import { cn } from "@/lib/utils";
 import type { EventCategory } from "@/types";
+import { feePct, RESENHA_MAX_TICKETS } from "@/utils/format";
 
 // Capas prontas (servidas pelo próprio site em /covers) para ninguém travar por falta de foto.
 export const COVERS = [
@@ -13,6 +14,24 @@ export const COVERS = [
   { file: "conferencia.jpg", label: "Palestra" },
 ];
 export const CATEGORIES: EventCategory[] = ["festas", "resenhas", "shows", "teatro", "conferencias", "esportes"];
+/** Mensagem quando a resenha passa do limite de ingressos (null = tudo certo). O servidor também barra. */
+export const resenhaError = (category: EventCategory, tickets: number) =>
+  category === "resenhas" && tickets > RESENHA_MAX_TICKETS
+    ? `Resenha pode ter no máximo ${RESENHA_MAX_TICKETS} ingressos, somando todos os lotes (você colocou ${tickets}). Para mais que isso, escolha a categoria Festas.`
+    : null;
+
+/** Aviso embaixo da categoria: a taxa e, para Resenhas, o limite de ingressos. */
+export function CategoryNote({ category, tickets }: { category: EventCategory; tickets: number }) {
+  const error = resenhaError(category, tickets);
+  return (
+    <div className="mt-2 space-y-1 text-xs text-muted-foreground">
+      <p>Taxa paga pelo comprador: {feePct(category)} em cima do ingresso{category === "resenhas" ? " (taxa menor para Resenhas)" : ""}.</p>
+      {category === "resenhas" && !error && <p>Resenha pode ter até {RESENHA_MAX_TICKETS} ingressos, somando todos os lotes.</p>}
+      {error && <p role="alert" className="text-destructive">{error}</p>}
+    </div>
+  );
+}
+
 export const AGES = ["Livre", "14", "16", "18"];
 export const TICKET_NAMES = ["Pista", "Camarote", "Open bar", "VIP", "Meia-entrada"];
 

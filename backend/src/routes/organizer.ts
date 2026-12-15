@@ -3,7 +3,7 @@ import { recordOrganizerTerms } from "./auth.js";
 import { Router } from "express";
 import { z } from "zod";
 import { all, now, one, run, tx } from "../db.js";
-import { batchStatuses, categoryOf, switchBatch, toEventDetail, type BatchRow, type EventRow } from "../domain/events.js";
+import { assertResenhaSize, batchStatuses, categoryOf, switchBatch, toEventDetail, type BatchRow, type EventRow } from "../domain/events.js";
 import { courtesyEventId, createCoupon, issueCourtesy, listCourtesies, revokeCourtesy, toCoupon, type CouponRow } from "../domain/promos.js";
 import { isValidCpf, onlyDigits } from "../lib/cpf.js";
 import { removeEvent } from "../domain/orders.js";
@@ -15,6 +15,9 @@ import { assertEventOwner, parse, requireRole, user } from "../lib/http.js";
 
 export const organizerRouter = Router();
 organizerRouter.use(requireRole("organizer"));
+
+/** Lotes do evento, na ordem, para conferir o tamanho da resenha. */
+const lotsOf = (eventId: string) => all<BatchRow>("SELECT * FROM batches WHERE event_id = ? ORDER BY position, price", eventId);
 
 const iso = z.string().datetime({ offset: true });
 const batchSchema = z.object({
@@ -155,6 +158,7 @@ organizerRouter.post("/events", async (req, res) => {
     if (!isValidCpf(onlyDigits(c.cpf))) throw badRequest("INVALID_CPF", `CPF inválido na cortesia de ${c.name}.`);
     if (!d.batches[c.batchIndex]) throw badRequest("INVALID_BATCH", `Escolha o tipo de ingresso da cortesia de ${c.name}.`);
   }
+  assertResenhaSize(d.category, d.batches.map((b) => ({ name: b.name, ticket_type: b.ticketType, total: b.total })), d.lotMode);
   const a = user(req);
   const isAdmin = a.roles.includes("admin");
   // Eventos de organizadores passam pela aprovação do BooTickets antes de ir ao ar (evita evento falso).
@@ -199,6 +203,8 @@ organizerRouter.patch("/events/:id", async (req, res) => {
     const sold = await one("SELECT 1 FROM orders WHERE event_id = ? AND status IN ('paid','pending')", String(req.params.id));
     if (sold) throw conflict("HAS_SALES", "Este evento já tem vendas. Para tirar do ar, use “Remover” (os compradores são reembolsados).");
   }
+  if (d.category !== undefined || d.lotMode !== undefined)
+    assertResenhaSize(d.category ?? cur.category, await lotsOf(cur.id), d.lotMode ?? cur.lot_mode, true);
   let changed: string[] = [];
   if (!isAdmin) {
     // Publicar é decisão do admin. Editar um evento já aprovado NÃO tira ele do ar (as vendas continuam),
@@ -263,7 +269,10 @@ organizerRouter.post("/events/:id/batches", async (req, res) => {
   await assertEventOwner(user(req), req.params.id);
   await assertEditable(String(req.params.id));
   const b = parse(batchSchema, req.body);
-  const { n } = (await one<{ n: number }>("SELECT COUNT(*) n FROM batches WHERE event_id = ?", req.params.id))!;
+  const ev = (await one<EventRow>("SELECT * FROM events WHERE id = ?", req.params.id))!;
+  const lots = await lotsOf(ev.id);
+  assertResenhaSize(ev.category, [...lots, { name: b.name, ticket_type: b.ticketType, total: b.total }], ev.lot_mode, true);
+  const n = lots.length;
   await insertBatch(req.params.id, b, n);
   res.status(201).json(await toEventDetail((await one<EventRow>("SELECT * FROM events WHERE id = ?", req.params.id))!));
 });
@@ -281,6 +290,11 @@ organizerRouter.patch("/batches/:id", async (req, res) => {
     sales_end: d.salesEnd ? new Date(d.salesEnd).toISOString() : b.sales_end,
     ticket_type: d.ticketType !== undefined ? (d.ticketType || null) : b.ticket_type } };
   if (next.sales_end <= next.sales_start) throw badRequest("INVALID_DATES", `Lote "${next.name}": fim das vendas antes do início.`);
+  // Só confere quando a quantidade aumenta: diminuir sempre pode.
+  if (next.total > b.total) {
+    const ev = (await one<EventRow>("SELECT * FROM events WHERE id = ?", b.event_id))!;
+    assertResenhaSize(ev.category, (await lotsOf(ev.id)).map((x) => (x.id === b.id ? next : x)), ev.lot_mode, true);
+  }
   // Quem já pagou mantém o preço antigo; o novo preço vale só para as próximas compras.
   await run("UPDATE batches SET name = ?, price = ?, total = ?, status = ?, sales_start = ?, sales_end = ?, ticket_type = ? WHERE id = ?",
     next.name, next.price, next.total, next.status, next.sales_start, next.sales_end, next.ticket_type, b.id);

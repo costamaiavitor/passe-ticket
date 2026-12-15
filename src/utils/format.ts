@@ -5,6 +5,8 @@ export const feeRateOf = (category: string) => CATEGORY_FEE_RATE[category] ?? PL
 /** "8%" ou "5%", para os textos. */
 export const feePct = (category: string) => `${Math.round(feeRateOf(category) * 100)}%`;
 export const MAX_TICKETS_PER_CPF = 2;
+/** Resenha: máximo de ingressos somando todos os lotes. Mude junto com resenhaMaxTickets em backend/src/config.ts. */
+export const RESENHA_MAX_TICKETS = 200;
 
 export const brl = (cents: number) =>
   (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
