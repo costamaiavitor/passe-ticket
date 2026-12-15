@@ -246,7 +246,7 @@ export function CourtesyDrafts({ value, onChange, batches }: { value: DraftCourt
         </div>
       ))}
       <CourtesyForm batches={batches} onAdd={(c) => onChange([...value, c])} />
-      <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><FileText className="mt-px size-3.5 shrink-0" />Quer mandar cortesia em PDF, sem CPF? Publique o evento e gere em Editar evento.</p>
+      <p className="flex items-start gap-1.5 text-xs text-muted-foreground"><FileText className="mt-px size-3.5 shrink-0" />Quer mandar cortesia em PDF, sem CPF? Publique o evento e gere em Meus eventos, no botão Cortesias.</p>
     </div>
   );
 }
@@ -324,47 +324,54 @@ export function CourtesiesManager({ eventId, event, batches }: { eventId: string
   const pdfCount = q.data?.filter((c) => c.state === "pdf").length ?? 0;
   const del = useMutation({ mutationFn: (id: string) => revokeCourtesy(id), onSuccess: () => { refresh(); toast.success("Cortesia cancelada. O QR Code não vale mais."); } });
   return (
-    <div className="space-y-2">
-      {q.isLoading && <Loading rows={2} />}
-      {!!q.data?.length && (
-        <button type="button" onClick={() => setShowCpf((v) => !v)} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-          {showCpf ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}{q.data.length} cortesia(s)
-        </button>
-      )}
-      {pdfCount > 1 && (
-        <Button type="button" variant="outline" size="sm" disabled={pdfBusy} onClick={() => void download(() => getVouchers(eventId))}>
-          <Download />{pdfBusy ? "Montando PDF…" : `Baixar as ${pdfCount} cortesias em PDF`}
-        </Button>
-      )}
-      {!!q.data?.length && <div className="max-h-96 space-y-2 overflow-y-auto">{q.data.map((c) => (
-        <div key={c.id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
-          <span className="min-w-0">
-            <span className="flex items-center gap-2"><Gift className="size-4 shrink-0 text-primary" /><b className="truncate">{c.holderName}</b></span>
-            <span className="block pl-6 text-xs text-muted-foreground">{c.batchName}{c.holderCpf ? (showCpf ? ` · ${c.holderCpf}` : "") : ` · ${c.code}`} · <span className={STATE[c.state].cls}>{STATE[c.state].label}</span></span>
-          </span>
-          <span className="flex shrink-0 gap-1">
-          {c.state === "pdf" && (
-            <button type="button" disabled={pdfBusy} onClick={() => void download(async () => (await getVouchers(eventId)).filter((v) => v.id === c.id))}
-              aria-label={`Baixar o PDF de ${c.holderName}`} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-elevated hover:text-foreground disabled:opacity-50"><Download className="size-4" /></button>
-          )}
-          {c.state !== "used" && (
-            <button type="button" onClick={() => { if (confirm(`Cancelar a cortesia de ${c.holderName}? O ingresso deixa de valer.`)) del.mutate(c.id); }}
-              aria-label="Cancelar cortesia" className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-elevated hover:text-destructive"><Trash2 className="size-4" /></button>
-          )}
-          </span>
+    <div className="mt-6 grid items-start gap-4 lg:grid-cols-2">
+      <section className="space-y-3 rounded-xl border bg-card p-4 md:p-6">
+        <h2 className="font-medium">Dar cortesia</h2>
+        <p className="text-xs text-muted-foreground">Cada cortesia ocupa uma vaga do tipo de ingresso escolhido.</p>
+        <div role="radiogroup" aria-label="Como dar a cortesia" className="grid grid-cols-2 gap-2 pt-1">
+          {([["cpf", "Por CPF", IdCard], ["pdf", "Em PDF", FileText]] as const).map(([k, label, Icon]) => (
+            <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}
+              className={cn("flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors",
+                kind === k ? "border-primary bg-primary/10 font-medium" : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}><Icon className="size-4 shrink-0" />{label}</button>
+          ))}
         </div>
-      ))}</div>}
-      {q.data && !q.data.length && <p className="text-sm text-muted-foreground">Nenhuma cortesia ainda.</p>}
-      <div role="radiogroup" aria-label="Como dar a cortesia" className="grid grid-cols-2 gap-2 pt-1">
-        {([["cpf", "Por CPF", IdCard], ["pdf", "Em PDF", FileText]] as const).map(([k, label, Icon]) => (
-          <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}
-            className={cn("flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors",
-              kind === k ? "border-primary bg-primary/10 font-medium" : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}><Icon className="size-4 shrink-0" />{label}</button>
-        ))}
-      </div>
-      {kind === "cpf"
-        ? <CourtesyForm busy={add.isPending} batches={batches.map((b) => ({ key: b.id, label: b.name }))} onAdd={(c) => add.mutateAsync(c)} />
-        : <VoucherForm busy={gen.isPending || pdfBusy} batches={batches.map((b) => ({ key: b.id, label: b.name }))} onGenerate={(d) => gen.mutateAsync(d)} />}
+        {kind === "cpf"
+          ? <CourtesyForm busy={add.isPending} batches={batches.map((b) => ({ key: b.id, label: b.name }))} onAdd={(c) => add.mutateAsync(c)} />
+          : <VoucherForm busy={gen.isPending || pdfBusy} batches={batches.map((b) => ({ key: b.id, label: b.name }))} onGenerate={(d) => gen.mutateAsync(d)} />}
+      </section>
+      <section className="space-y-2 rounded-xl border bg-card p-4 md:p-6">
+        <h2 className="font-medium">Cortesias já dadas</h2>
+        {q.isLoading && <Loading rows={2} />}
+        {!!q.data?.length && (
+          <button type="button" onClick={() => setShowCpf((v) => !v)} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+            {showCpf ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}{q.data.length} cortesia(s)
+          </button>
+        )}
+        {pdfCount > 1 && (
+          <Button type="button" variant="outline" size="sm" disabled={pdfBusy} onClick={() => void download(() => getVouchers(eventId))}>
+            <Download />{pdfBusy ? "Montando PDF…" : `Baixar as ${pdfCount} cortesias em PDF`}
+          </Button>
+        )}
+        {!!q.data?.length && <div className="max-h-[32rem] space-y-2 overflow-y-auto">{q.data.map((c) => (
+          <div key={c.id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
+            <span className="min-w-0">
+              <span className="flex items-center gap-2"><Gift className="size-4 shrink-0 text-primary" /><b className="truncate">{c.holderName}</b></span>
+              <span className="block pl-6 text-xs text-muted-foreground">{c.batchName}{c.holderCpf ? (showCpf ? ` · ${c.holderCpf}` : "") : ` · ${c.code}`} · <span className={STATE[c.state].cls}>{STATE[c.state].label}</span></span>
+            </span>
+            <span className="flex shrink-0 gap-1">
+            {c.state === "pdf" && (
+              <button type="button" disabled={pdfBusy} onClick={() => void download(async () => (await getVouchers(eventId)).filter((v) => v.id === c.id))}
+                aria-label={`Baixar o PDF de ${c.holderName}`} className="grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-elevated hover:text-foreground disabled:opacity-50"><Download className="size-4" /></button>
+            )}
+            {c.state !== "used" && (
+              <button type="button" onClick={() => { if (confirm(`Cancelar a cortesia de ${c.holderName}? O ingresso deixa de valer.`)) del.mutate(c.id); }}
+                aria-label="Cancelar cortesia" className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-elevated hover:text-destructive"><Trash2 className="size-4" /></button>
+            )}
+            </span>
+          </div>
+        ))}</div>}
+        {q.data && !q.data.length && <p className="text-sm text-muted-foreground">Nenhuma cortesia ainda.</p>}
+      </section>
     </div>
   );
 }

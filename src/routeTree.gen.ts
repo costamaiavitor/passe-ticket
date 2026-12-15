@@ -27,6 +27,7 @@ import { Route as EventosIndexRouteImport } from './routes/eventos.index'
 import { Route as EventosIdRouteImport } from './routes/eventos.$id'
 import { Route as OrganizadorIndexRouteImport } from './routes/organizador.index'
 import { Route as OrganizadorNovoRouteImport } from './routes/organizador.novo'
+import { Route as OrganizadorCortesiasIdRouteImport } from './routes/organizador.cortesias.$id'
 import { Route as OrganizadorEditarIdRouteImport } from './routes/organizador.editar.$id'
 import { Route as OrganizadorEventoIdRouteImport } from './routes/organizador.evento.$id'
 
@@ -120,6 +121,11 @@ const OrganizadorNovoRoute = OrganizadorNovoRouteImport.update({
   path: '/organizador/novo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrganizadorCortesiasIdRoute = OrganizadorCortesiasIdRouteImport.update({
+  id: '/organizador/cortesias/$id',
+  path: '/organizador/cortesias/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrganizadorEditarIdRoute = OrganizadorEditarIdRouteImport.update({
   id: '/organizador/editar/$id',
   path: '/organizador/editar/$id',
@@ -150,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/organizador/novo': typeof OrganizadorNovoRoute
   '/eventos/': typeof EventosIndexRoute
   '/organizador/': typeof OrganizadorIndexRoute
+  '/organizador/cortesias/$id': typeof OrganizadorCortesiasIdRoute
   '/organizador/editar/$id': typeof OrganizadorEditarIdRoute
   '/organizador/evento/$id': typeof OrganizadorEventoIdRoute
 }
@@ -172,6 +179,7 @@ export interface FileRoutesByTo {
   '/organizador/novo': typeof OrganizadorNovoRoute
   '/eventos': typeof EventosIndexRoute
   '/organizador': typeof OrganizadorIndexRoute
+  '/organizador/cortesias/$id': typeof OrganizadorCortesiasIdRoute
   '/organizador/editar/$id': typeof OrganizadorEditarIdRoute
   '/organizador/evento/$id': typeof OrganizadorEventoIdRoute
 }
@@ -195,6 +203,7 @@ export interface FileRoutesById {
   '/organizador/novo': typeof OrganizadorNovoRoute
   '/eventos/': typeof EventosIndexRoute
   '/organizador/': typeof OrganizadorIndexRoute
+  '/organizador/cortesias/$id': typeof OrganizadorCortesiasIdRoute
   '/organizador/editar/$id': typeof OrganizadorEditarIdRoute
   '/organizador/evento/$id': typeof OrganizadorEventoIdRoute
 }
@@ -219,6 +228,7 @@ export interface FileRouteTypes {
     | '/organizador/novo'
     | '/eventos/'
     | '/organizador/'
+    | '/organizador/cortesias/$id'
     | '/organizador/editar/$id'
     | '/organizador/evento/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -241,6 +251,7 @@ export interface FileRouteTypes {
     | '/organizador/novo'
     | '/eventos'
     | '/organizador'
+    | '/organizador/cortesias/$id'
     | '/organizador/editar/$id'
     | '/organizador/evento/$id'
   id:
@@ -263,6 +274,7 @@ export interface FileRouteTypes {
     | '/organizador/novo'
     | '/eventos/'
     | '/organizador/'
+    | '/organizador/cortesias/$id'
     | '/organizador/editar/$id'
     | '/organizador/evento/$id'
   fileRoutesById: FileRoutesById
@@ -286,6 +298,7 @@ export interface RootRouteChildren {
   OrganizadorNovoRoute: typeof OrganizadorNovoRoute
   EventosIndexRoute: typeof EventosIndexRoute
   OrganizadorIndexRoute: typeof OrganizadorIndexRoute
+  OrganizadorCortesiasIdRoute: typeof OrganizadorCortesiasIdRoute
   OrganizadorEditarIdRoute: typeof OrganizadorEditarIdRoute
   OrganizadorEventoIdRoute: typeof OrganizadorEventoIdRoute
 }
@@ -418,6 +431,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrganizadorNovoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/organizador/cortesias/$id': {
+      id: '/organizador/cortesias/$id'
+      path: '/organizador/cortesias/$id'
+      fullPath: '/organizador/cortesias/$id'
+      preLoaderRoute: typeof OrganizadorCortesiasIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/organizador/editar/$id': {
       id: '/organizador/editar/$id'
       path: '/organizador/editar/$id'
@@ -454,6 +474,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrganizadorNovoRoute: OrganizadorNovoRoute,
   EventosIndexRoute: EventosIndexRoute,
   OrganizadorIndexRoute: OrganizadorIndexRoute,
+  OrganizadorCortesiasIdRoute: OrganizadorCortesiasIdRoute,
   OrganizadorEditarIdRoute: OrganizadorEditarIdRoute,
   OrganizadorEventoIdRoute: OrganizadorEventoIdRoute,
 }

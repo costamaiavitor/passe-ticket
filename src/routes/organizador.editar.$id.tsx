@@ -10,7 +10,7 @@ import {
   AGES, ageToInfo, CATEGORIES, CategoryNote, centsFrom, Chips, CoverPicker, fromLocalParts, inputCls, Label, resenhaError, Section, splitInfo,
   TextField, TICKET_NAMES, toLocalParts,
 } from "@/components/event-form";
-import { AccessFields, CouponsManager, CourtesiesManager, LotModeField } from "@/components/event-promos";
+import { AccessFields, CouponsManager, LotModeField } from "@/components/event-promos";
 import { Button } from "@/components/ui/button";
 import { addBatch, deleteBatch, eventPanelQuery, updateBatch, updateEvent, type BatchEdit, type EventEdit } from "@/services/organizer";
 import { brl, categoryLabel, feePct, platformFee } from "@/utils/format";
@@ -346,15 +346,11 @@ function EditEvent({ ev }: { ev: EventPanel }) {
         <Button type="submit" size="lg" className="hidden w-full md:flex" disabled={save.isPending}>{save.isPending ? "Salvando…" : "Salvar alterações"}</Button>
 
         <div className="pt-6">
-          <h2 className="text-lg font-semibold tracking-tight">Cupons e cortesias</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">Estes são salvos na hora, sem precisar do botão “Salvar alterações”.</p>
+          <h2 className="text-lg font-semibold tracking-tight">Cupons</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">Os cupons são salvos na hora, sem precisar do botão “Salvar alterações”. As cortesias ficam em Meus eventos, no botão Cortesias.</p>
         </div>
         <Section n={6} title="Cupons de desconto" hint={`O desconto sai do valor do ingresso. A taxa de ${feePct(category)} é calculada já com o desconto.`}>
           <CouponsManager eventId={ev.id} />
-        </Section>
-        <Section n={7} title="Ingressos de cortesia" hint="A cortesia ocupa uma vaga do tipo de ingresso escolhido.">
-          <CourtesiesManager eventId={ev.id} event={{ title: ev.title, startsAt: ev.startsAt, venue: ev.venue, city: ev.city, coverUrl: ev.coverUrl, organizerName: ev.organizer.name }}
-            batches={ev.salesByBatch.map((b) => ({ id: b.id, name: b.name }))} />
         </Section>
       </div>
 

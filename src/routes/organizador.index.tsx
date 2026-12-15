@@ -2,7 +2,7 @@ import { Loading } from "@/components/motion";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { BarChart3, CalendarPlus, ExternalLink, MapPin, Pencil, QrCode, Trash2, UserPlus, Users } from "lucide-react";
+import { BarChart3, CalendarPlus, ExternalLink, Gift, MapPin, Pencil, QrCode, Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { RequireAuth } from "@/components/require-auth";
@@ -217,6 +217,9 @@ function OrganizerEventCard({ ev }: { ev: OrganizerEvent }) {
             <Button asChild size="sm" variant="secondary"><Link to="/organizador/editar/$id" params={{ id: ev.id }}><Pencil />Editar</Link></Button>
           )}
         </div>
+        {ev.status !== "cancelled" && (
+          <Button asChild variant="outline" size="sm" className="mt-2 w-full"><Link to="/organizador/cortesias/$id" params={{ id: ev.id }}><Gift />Cortesias</Link></Button>
+        )}
         <div className="mt-2 grid grid-cols-2 gap-2">
           <Button variant="outline" size="sm" onClick={() => setStaffOpen(true)}><Users />Portaria</Button>
           <Button variant="outline" size="sm" onClick={() => setOrgsOpen(true)}><UserPlus />Organizadores</Button>

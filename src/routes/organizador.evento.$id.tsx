@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useMemo, useState } from "react";
-import { ArrowLeft, CheckCircle2, Download, ExternalLink, MapPin, Pencil, QrCode, Repeat, Search, Ticket as TicketIcon, Users, Wallet } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Download, ExternalLink, Gift, MapPin, Pencil, QrCode, Repeat, Search, Ticket as TicketIcon, Users, Wallet } from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { RequireAuth } from "@/components/require-auth";
 import { Button } from "@/components/ui/button";
@@ -139,6 +139,9 @@ function Panel() {
           <div className="mt-4 flex flex-wrap gap-2">
             {ev.status !== "cancelled" && (
               <Button asChild size="sm"><Link to="/organizador/editar/$id" params={{ id: ev.id }}><Pencil />Editar evento</Link></Button>
+            )}
+            {ev.status !== "cancelled" && (
+              <Button asChild variant="outline" size="sm"><Link to="/organizador/cortesias/$id" params={{ id: ev.id }}><Gift />Cortesias</Link></Button>
             )}
             <Button asChild variant="outline" size="sm"><Link to="/eventos/$id" params={{ id: ev.slug }}><ExternalLink />Página do evento</Link></Button>
             <Button asChild variant="outline" size="sm"><Link to="/portaria"><QrCode />Leitor da portaria</Link></Button>
